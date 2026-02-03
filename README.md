@@ -15,3 +15,6 @@ Description
 3. Save files
 4. `r` to reload
 5. `git add .`, `git commit -m "commit msg"`, `git push`
+
+## On Eduroam
+On the Eduroam WiFi network, IPs are inconsistent, so often, the local PC server and phone are on different subnetworks. For this reason, use `npx expo start --tunnel` to use Expo's servers instead of a .LAN connection.

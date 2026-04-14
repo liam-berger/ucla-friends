@@ -1,0 +1,57 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { Alert } from 'react-native';
+import { ReportForm } from '../../components/moderation/ReportForm';
+import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
+import { useApp } from '../../context/AppContext';
+import { ModerationTargetType } from '../../types/enums';
+import { ModerationEntry } from '../../types/models';
+import { submitReport } from '../../services/moderationService';
+
+export default function ReportScreen() {
+  const { targetType, targetId, targetLabel } = useLocalSearchParams<{
+    targetType: string;
+    targetId: string;
+    targetLabel: string;
+  }>();
+  const { user } = useApp();
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(reason: string, rating: number) {
+    if (!user) return;
+    setLoading(true);
+
+    const entry: ModerationEntry = {
+      id: `mod-${Date.now()}`,
+      targetType: (targetType as ModerationTargetType) ?? ModerationTargetType.Event,
+      targetId: targetId ?? '',
+      targetLabel: targetLabel ?? '',
+      rating,
+      reportReason: reason,
+      submittedBy: user.id,
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      await submitReport(entry);
+      Alert.alert('Report submitted', 'Thanks for helping keep the community safe.', [
+        { text: 'OK', onPress: () => router.back() },
+      ]);
+    } catch {
+      Alert.alert('Error', 'Failed to submit report. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <ScreenWrapper scroll>
+      <ReportForm
+        targetLabel={targetLabel ?? 'Unknown'}
+        onSubmit={handleSubmit}
+        loading={loading}
+      />
+    </ScreenWrapper>
+  );
+}

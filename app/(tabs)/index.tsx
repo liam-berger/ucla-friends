@@ -1,31 +1,30 @@
-import { StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { EventCategory } from '../../types/enums';
+import { useEvents } from '../../hooks/useEvents';
+import { FilterBar } from '../../components/events/FilterBar';
+import { SearchBar } from '../../components/events/SearchBar';
+import { EventList } from '../../components/events/EventList';
+import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 
-import EditScreenInfo from '@/components/EditScreenInfo';
-import { Text, View } from '@/components/Themed';
+export default function FeedScreen() {
+  const [category, setCategory] = useState<EventCategory | null>(null);
+  const [query, setQuery] = useState('');
 
-export default function TabOneScreen() {
+  const { events, joinedIds, isLoading } = useEvents({ category, query });
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Tab One</Text>
-      <View style={styles.separator} lightColor="#eee" darkColor="rgba(255,255,255,0.1)" />
-      <EditScreenInfo path="app/(tabs)/index.tsx" />
-    </View>
+    <ScreenWrapper>
+      <EventList
+        events={events}
+        joinedIds={joinedIds}
+        isLoading={isLoading}
+        header={
+          <>
+            <SearchBar onSearch={setQuery} />
+            <FilterBar selected={category} onSelect={setCategory} />
+          </>
+        }
+      />
+    </ScreenWrapper>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  separator: {
-    marginVertical: 30,
-    height: 1,
-    width: '80%',
-  },
-});

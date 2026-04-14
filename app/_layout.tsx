@@ -7,19 +7,14 @@ import { useEffect } from 'react';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
+import { AppProvider, useApp } from '../context/AppContext';
+import { EventsProvider } from '../context/EventsContext';
+import { ChatProvider } from '../context/ChatContext';
+import { useOnboarding } from '../hooks/useOnboarding';
 
-export {
-  // Catch any errors thrown by the Layout component.
-  ErrorBoundary,
-} from 'expo-router';
-
-export const unstable_settings = {
-  // Ensure that reloading on `/modal` keeps a back button present.
-  initialRouteName: '(tabs)',
-};
-
-// Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
+
+export { ErrorBoundary } from 'expo-router';
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -27,32 +22,48 @@ export default function RootLayout() {
     ...FontAwesome.font,
   });
 
-  // Expo Router uses Error Boundaries to catch errors in the navigation tree.
   useEffect(() => {
     if (error) throw error;
   }, [error]);
 
   useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
+    if (loaded) SplashScreen.hideAsync();
   }, [loaded]);
 
-  if (!loaded) {
-    return null;
-  }
+  if (!loaded) return null;
 
-  return <RootLayoutNav />;
+  return (
+    <AppProvider>
+      <EventsProvider>
+        <ChatProvider>
+          <RootLayoutNav />
+        </ChatProvider>
+      </EventsProvider>
+    </AppProvider>
+  );
 }
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
+  const { isLoading, isComplete, profile } = useOnboarding();
+  const { setUser } = useApp();
+
+  useEffect(() => {
+    if (!isLoading && profile) setUser(profile);
+  }, [isLoading, profile]);
+
+  // Hold render until onboarding state is known — prevents redirect loop on web
+  if (isLoading) return null;
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
+      <Stack initialRouteName={isComplete ? '(tabs)' : '(onboarding)'}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+        <Stack.Screen name="events/[id]/index" options={{ title: 'Event' }} />
+        <Stack.Screen name="events/[id]/chat" options={{ title: 'Chat' }} />
+        <Stack.Screen name="events/create" options={{ title: 'Create Event', presentation: 'modal' }} />
+        <Stack.Screen name="moderation/report" options={{ title: 'Report', presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   );

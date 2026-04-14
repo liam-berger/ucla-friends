@@ -1,52 +1,92 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Avatar } from '../../components/ui/Avatar';
-import { Button } from '../../components/ui/Button';
+import {
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { AppTextInput } from '../../components/ui/AppTextInput';
+import { Button } from '../../components/ui/Button';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { useApp } from '../../context/AppContext';
 import { useOnboarding } from '../../hooks/useOnboarding';
+import { useAppTheme } from '../../hooks/useAppTheme';
 import { setItem, STORAGE_KEYS } from '../../services/storageService';
-import Colors from '../../constants/Colors';
-import { FONT_SIZE, SPACING } from '../../constants/Layout';
-import { useColorScheme } from '../../components/useColorScheme';
-import { Badge } from '../../components/ui/Badge';
-import { UCLA_BLUE } from '../../constants/Colors';
+import { signOut } from '../../services/authService';
+import Colors, { UCLA_BLUE } from '../../constants/Colors';
+import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
 
 export default function ProfileScreen() {
   const { user, setUser } = useApp();
   const { resetOnboarding } = useOnboarding();
-  const router = useRouter();
-  const scheme = useColorScheme() ?? 'light';
-  const colors = Colors[scheme];
+  const { isDark, toggleTheme } = useAppTheme();
+  const colors = Colors[isDark ? 'dark' : 'light'];
 
-  const [editing, setEditing] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [editingBio, setEditingBio] = useState(false);
   const [name, setName] = useState(user?.displayName ?? '');
+  const [bio, setBio] = useState(user?.bio ?? '');
 
-  async function handleSave() {
+  async function pickProfilePicture() {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow photo access to set a profile picture.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0] && user) {
+      const updated = { ...user, pfpUrl: result.assets[0].uri };
+      setUser(updated);
+      await setItem(STORAGE_KEYS.USER_PROFILE, updated);
+    }
+  }
+
+  async function saveName() {
     if (!user || !name.trim()) return;
     const updated = { ...user, displayName: name.trim() };
     setUser(updated);
     try {
       await setItem(STORAGE_KEYS.USER_PROFILE, updated);
-      setEditing(false);
+      setEditingName(false);
     } catch {
-      Alert.alert('Error', 'Failed to save profile. Please try again.');
+      Alert.alert('Error', 'Failed to save. Please try again.');
+      setUser(user);
+    }
+  }
+
+  async function saveBio() {
+    if (!user) return;
+    const updated = { ...user, bio: bio.trim() };
+    setUser(updated);
+    try {
+      await setItem(STORAGE_KEYS.USER_PROFILE, updated);
+      setEditingBio(false);
+    } catch {
+      Alert.alert('Error', 'Failed to save. Please try again.');
       setUser(user);
     }
   }
 
   async function handleSignOut() {
-    Alert.alert('Sign out', 'This will clear your profile and onboarding data.', [
+    Alert.alert('Sign out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Sign Out',
         style: 'destructive',
         onPress: async () => {
+          await signOut();
           await resetOnboarding();
-          setUser(null);
-          router.replace('/(onboarding)' as any);
+          setUser(null); // triggers Stack key change → back to onboarding
         },
       },
     ]);
@@ -54,48 +94,123 @@ export default function ProfileScreen() {
 
   if (!user) return null;
 
+  const initials = user.displayName
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+
   return (
-    <ScreenWrapper scroll>
-      <View style={styles.container}>
+    <ScreenWrapper>
+      <ScrollView
+        contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Avatar */}
         <View style={styles.avatarSection}>
-          <Avatar displayName={user.displayName} pfpUrl={user.pfpUrl} size={80} />
-          <Badge label={user.year} color={UCLA_BLUE} />
+          <Pressable onPress={pickProfilePicture} style={styles.avatarWrapper}>
+            {user.pfpUrl ? (
+              <Image source={{ uri: user.pfpUrl }} style={styles.avatar} />
+            ) : (
+              <View style={[styles.avatarFallback, { backgroundColor: UCLA_BLUE }]}>
+                <Text style={styles.avatarInitials}>{initials}</Text>
+              </View>
+            )}
+            <View style={[styles.cameraButton, { backgroundColor: colors.surface }]}>
+              <Text style={styles.cameraIcon}>📷</Text>
+            </View>
+          </Pressable>
+          <Text style={[styles.yearBadge, { color: UCLA_BLUE }]}>{user.year}</Text>
           <Text style={[styles.email, { color: colors.muted }]}>{user.email}</Text>
         </View>
 
-        {editing ? (
-          <View style={styles.editSection}>
-            <AppTextInput
-              label="Display Name"
-              value={name}
-              onChangeText={setName}
-              autoFocus
-              returnKeyType="done"
-              onSubmitEditing={handleSave}
-            />
-            <View style={styles.editButtons}>
-              <Button label="Save" onPress={handleSave} style={{ flex: 1 }} />
-              <Button label="Cancel" onPress={() => { setEditing(false); setName(user.displayName); }} variant="secondary" style={{ flex: 1 }} />
+        {/* Name */}
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+          <View style={styles.fieldHeader}>
+            <Text style={[styles.fieldLabel, { color: colors.muted }]}>DISPLAY NAME</Text>
+            {!editingName && (
+              <Pressable onPress={() => setEditingName(true)}>
+                <Text style={[styles.editLink, { color: UCLA_BLUE }]}>Edit</Text>
+              </Pressable>
+            )}
+          </View>
+          {editingName ? (
+            <View style={styles.editRow}>
+              <AppTextInput
+                value={name}
+                onChangeText={setName}
+                autoFocus
+                returnKeyType="done"
+                onSubmitEditing={saveName}
+                containerStyle={{ flex: 1 }}
+              />
+              <Button label="Save" onPress={saveName} style={styles.saveBtn} />
+              <Button
+                label="Cancel"
+                onPress={() => { setEditingName(false); setName(user.displayName); }}
+                variant="ghost"
+                style={styles.saveBtn}
+              />
             </View>
-          </View>
-        ) : (
-          <View style={styles.nameRow}>
-            <Text style={[styles.displayName, { color: colors.text }]}>{user.displayName}</Text>
-            <Button label="Edit" onPress={() => setEditing(true)} variant="ghost" />
-          </View>
-        )}
-
-        <View style={styles.divider} />
-
-        <View style={styles.actions}>
-          <Button
-            label="Sign Out"
-            onPress={handleSignOut}
-            variant="danger"
-            fullWidth
-          />
+          ) : (
+            <Text style={[styles.fieldValue, { color: colors.text }]}>{user.displayName}</Text>
+          )}
         </View>
-      </View>
+
+        {/* Bio */}
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+          <View style={styles.fieldHeader}>
+            <Text style={[styles.fieldLabel, { color: colors.muted }]}>BIO</Text>
+            {!editingBio && (
+              <Pressable onPress={() => setEditingBio(true)}>
+                <Text style={[styles.editLink, { color: UCLA_BLUE }]}>Edit</Text>
+              </Pressable>
+            )}
+          </View>
+          {editingBio ? (
+            <View style={styles.bioEditBlock}>
+              <AppTextInput
+                value={bio}
+                onChangeText={setBio}
+                placeholder="Tell people about yourself…"
+                multiline
+                numberOfLines={3}
+                style={styles.bioTextArea}
+                autoFocus
+              />
+              <View style={styles.bioButtons}>
+                <Button label="Save" onPress={saveBio} style={{ flex: 1 }} />
+                <Button
+                  label="Cancel"
+                  onPress={() => { setEditingBio(false); setBio(user.bio ?? ''); }}
+                  variant="ghost"
+                  style={{ flex: 1 }}
+                />
+              </View>
+            </View>
+          ) : (
+            <Text style={[styles.fieldValue, { color: user.bio ? colors.text : colors.muted }]}>
+              {user.bio || 'Add a bio…'}
+            </Text>
+          )}
+        </View>
+
+        {/* Appearance */}
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+          <View style={styles.toggleRow}>
+            <Text style={[styles.toggleLabel, { color: colors.text }]}>Dark Mode</Text>
+            <Switch
+              value={isDark}
+              onValueChange={toggleTheme}
+              trackColor={{ false: '#C6C6C8', true: UCLA_BLUE }}
+              thumbColor="#fff"
+            />
+          </View>
+        </View>
+
+        {/* Sign out */}
+        <Button label="Sign Out" onPress={handleSignOut} variant="danger" fullWidth />
+      </ScrollView>
     </ScreenWrapper>
   );
 }
@@ -103,37 +218,103 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     padding: SPACING.lg,
-    gap: SPACING.lg,
+    gap: SPACING.md,
+    paddingBottom: SPACING.xl * 2,
   },
   avatarSection: {
     alignItems: 'center',
-    gap: SPACING.sm,
     paddingVertical: SPACING.lg,
+    gap: SPACING.xs,
+  },
+  avatarWrapper: {
+    position: 'relative',
+    marginBottom: SPACING.sm,
+  },
+  avatar: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+  },
+  avatarFallback: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarInitials: {
+    fontSize: 36,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  cameraButton: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  cameraIcon: { fontSize: 14 },
+  yearBadge: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
   email: {
     fontSize: FONT_SIZE.sm,
   },
-  nameRow: {
+  card: {
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    gap: SPACING.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  fieldHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  fieldLabel: {
+    fontSize: FONT_SIZE.xs,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+  },
+  editLink: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '600',
+  },
+  fieldValue: {
+    fontSize: FONT_SIZE.md,
+    lineHeight: 22,
+  },
+  editRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  displayName: {
-    fontSize: FONT_SIZE.xl,
-    fontWeight: '700',
-  },
-  editSection: {
     gap: SPACING.sm,
   },
-  editButtons: {
+  saveBtn: { flexShrink: 0 },
+  bioEditBlock: { gap: SPACING.sm },
+  bioTextArea: { height: 80, textAlignVertical: 'top' },
+  bioButtons: { flexDirection: 'row', gap: SPACING.sm },
+  toggleRow: {
     flexDirection: 'row',
-    gap: SPACING.sm,
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  divider: {
-    height: 1,
-    backgroundColor: '#e5e5e5',
-  },
-  actions: {
-    gap: SPACING.sm,
+  toggleLabel: {
+    fontSize: FONT_SIZE.md,
+    fontWeight: '500',
   },
 });

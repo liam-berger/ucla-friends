@@ -5,6 +5,7 @@ export interface UserProfile {
   displayName: string;
   year: string;
   email: string;
+  bio?: string;
   pfpUrl?: string;
 }
 
@@ -36,7 +37,6 @@ export interface ModerationEntry {
   targetType: ModerationTargetType;
   targetId: string;
   targetLabel: string;
-  rating: number; // 1–5
   reportReason: string;
   submittedBy: string; // userId
   createdAt: string;

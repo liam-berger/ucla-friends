@@ -18,7 +18,7 @@ export default function ReportScreen() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(reason: string, rating: number) {
+  async function handleSubmit(reason: string) {
     if (!user) return;
     setLoading(true);
 
@@ -27,7 +27,6 @@ export default function ReportScreen() {
       targetType: (targetType as ModerationTargetType) ?? ModerationTargetType.Event,
       targetId: targetId ?? '',
       targetLabel: targetLabel ?? '',
-      rating,
       reportReason: reason,
       submittedBy: user.id,
       createdAt: new Date().toISOString(),

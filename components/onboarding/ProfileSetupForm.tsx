@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { AppTextInput } from '../ui/AppTextInput';
 import { Button } from '../ui/Button';
 import { UCLA_BLUE } from '../../constants/Colors';
@@ -8,58 +9,92 @@ import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
 const YEAR_OPTIONS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Grad', 'Staff', 'Other'];
 
 interface ProfileSetupFormProps {
-  onSubmit: (displayName: string, year: string) => void;
+  onSubmit: (displayName: string, year: string, bio: string, pfpUri?: string) => void;
   loading?: boolean;
 }
 
 export function ProfileSetupForm({ onSubmit, loading = false }: ProfileSetupFormProps) {
   const [displayName, setDisplayName] = useState('');
   const [year, setYear] = useState('');
-  const [nameError, setNameError] = useState('');
-  const [yearError, setYearError] = useState('');
+  const [bio, setBio] = useState('');
+  const [pfpUri, setPfpUri] = useState<string | undefined>();
+  const [errors, setErrors] = useState<{ name?: string; year?: string }>({});
+
+  async function pickImage() {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') return;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setPfpUri(result.assets[0].uri);
+    }
+  }
 
   function handleSubmit() {
-    let hasError = false;
-    if (!displayName.trim()) {
-      setNameError('Please enter your display name.');
-      hasError = true;
-    }
-    if (!year) {
-      setYearError('Please select your year.');
-      hasError = true;
-    }
-    if (hasError) return;
-    onSubmit(displayName.trim(), year);
+    const e: typeof errors = {};
+    if (!displayName.trim()) e.name = 'Please enter your display name.';
+    if (!year) e.year = 'Please select your year.';
+    if (Object.keys(e).length > 0) { setErrors(e); return; }
+    onSubmit(displayName.trim(), year, bio.trim(), pfpUri);
   }
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>Set up your profile</Text>
-      <Text style={styles.subtitle}>This is how other Bruins will see you.</Text>
+      <Text style={styles.subtitle}>How other Bruins will see you.</Text>
+
+      {/* Avatar picker */}
+      <View style={styles.avatarSection}>
+        <Pressable onPress={pickImage} style={styles.avatarRing}>
+          {pfpUri ? (
+            <Image source={{ uri: pfpUri }} style={styles.avatarImage} />
+          ) : (
+            <View style={styles.avatarPlaceholder}>
+              <Text style={styles.avatarPlaceholderText}>
+                {displayName ? displayName[0]?.toUpperCase() : '+'}
+              </Text>
+            </View>
+          )}
+        </Pressable>
+        <Pressable onPress={pickImage}>
+          <Text style={styles.avatarLabel}>Add photo</Text>
+        </Pressable>
+      </View>
 
       <View style={styles.form}>
         <AppTextInput
-          label="Display Name"
+          label="Display Name *"
           placeholder="e.g. Alex Chen"
           value={displayName}
-          onChangeText={(t) => { setDisplayName(t); setNameError(''); }}
-          error={nameError}
+          onChangeText={(t) => { setDisplayName(t); setErrors((p) => ({ ...p, name: '' })); }}
+          error={errors.name}
           autoCorrect={false}
-          returnKeyType="done"
+          returnKeyType="next"
+        />
+
+        <AppTextInput
+          label="Bio"
+          placeholder="A quick intro about yourself…"
+          value={bio}
+          onChangeText={setBio}
+          multiline
+          numberOfLines={3}
+          style={styles.bioInput}
         />
 
         <View style={styles.yearSection}>
-          <Text style={styles.yearLabel}>Year / Affiliation</Text>
-          {yearError ? <Text style={styles.yearError}>{yearError}</Text> : null}
+          <Text style={styles.yearLabel}>Year / Affiliation *</Text>
+          {errors.year ? <Text style={styles.yearError}>{errors.year}</Text> : null}
           <View style={styles.yearChips}>
             {YEAR_OPTIONS.map((opt) => (
               <Pressable
                 key={opt}
-                onPress={() => { setYear(opt); setYearError(''); }}
-                style={[
-                  styles.chip,
-                  year === opt && styles.chipActive,
-                ]}
+                onPress={() => { setYear(opt); setErrors((p) => ({ ...p, year: '' })); }}
+                style={[styles.chip, year === opt && styles.chipActive]}
               >
                 <Text style={[styles.chipLabel, year === opt && styles.chipLabelActive]}>
                   {opt}
@@ -80,19 +115,61 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     padding: SPACING.xl,
     gap: SPACING.lg,
-    justifyContent: 'center',
   },
   title: {
     fontSize: FONT_SIZE.xxl,
     fontWeight: '700',
+    color: '#1C1C1E',
   },
   subtitle: {
     fontSize: FONT_SIZE.md,
-    color: '#666',
+    color: '#8E8E93',
     marginTop: -SPACING.sm,
+  },
+  avatarSection: {
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  avatarRing: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 3,
+    borderColor: UCLA_BLUE,
+    borderStyle: 'dashed',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarImage: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+  },
+  avatarPlaceholder: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: UCLA_BLUE + '18',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarPlaceholderText: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: UCLA_BLUE,
+  },
+  avatarLabel: {
+    color: UCLA_BLUE,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '600',
   },
   form: {
     gap: SPACING.lg,
+  },
+  bioInput: {
+    height: 80,
+    textAlignVertical: 'top',
   },
   yearSection: {
     gap: SPACING.sm,
@@ -100,6 +177,7 @@ const styles = StyleSheet.create({
   yearLabel: {
     fontSize: FONT_SIZE.sm,
     fontWeight: '600',
+    color: '#1C1C1E',
   },
   yearError: {
     fontSize: FONT_SIZE.xs,
@@ -112,7 +190,7 @@ const styles = StyleSheet.create({
   },
   chip: {
     borderWidth: 1.5,
-    borderColor: '#ccc',
+    borderColor: '#C6C6C8',
     borderRadius: BORDER_RADIUS.full,
     paddingVertical: SPACING.xs + 2,
     paddingHorizontal: SPACING.md,
@@ -123,7 +201,7 @@ const styles = StyleSheet.create({
   },
   chipLabel: {
     fontSize: FONT_SIZE.sm,
-    color: '#555',
+    color: '#6E6E73',
   },
   chipLabelActive: {
     color: UCLA_BLUE,

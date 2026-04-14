@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ProfileSetupForm } from '../../components/onboarding/ProfileSetupForm';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
@@ -6,24 +6,25 @@ import { useApp } from '../../context/AppContext';
 import { useOnboarding } from '../../hooks/useOnboarding';
 import { UserProfile } from '../../types/models';
 
-export default function ProfileScreen() {
+export default function ProfileSetupScreen() {
   const { email } = useLocalSearchParams<{ email: string }>();
-  const router = useRouter();
   const { setUser } = useApp();
   const { completeOnboarding } = useOnboarding();
   const [loading, setLoading] = useState(false);
 
-  async function handleProfile(displayName: string, year: string) {
+  async function handleProfile(displayName: string, year: string, bio: string, pfpUri?: string) {
     setLoading(true);
     const profile: UserProfile = {
       id: `user-${Date.now()}`,
       displayName,
       year,
       email: email ?? '',
+      bio,
+      pfpUrl: pfpUri,
     };
     await completeOnboarding(profile);
     setUser(profile);
-    router.replace('/(tabs)');
+    // No router.replace needed — AppContext user change triggers Stack remount in _layout.tsx
   }
 
   return (

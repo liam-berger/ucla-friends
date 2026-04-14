@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Alert,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -13,12 +14,12 @@ import { Button } from '../../components/ui/Button';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { useEventsContext } from '../../context/EventsContext';
 import { useApp } from '../../context/AppContext';
+import { useAppTheme } from '../../hooks/useAppTheme';
 import { EventCategory } from '../../types/enums';
 import { EventItem } from '../../types/models';
 import { CATEGORY_COLORS } from '../../components/events/categoryColors';
 import Colors from '../../constants/Colors';
 import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
-import { useColorScheme } from '../../components/useColorScheme';
 
 const CATEGORIES = Object.values(EventCategory);
 
@@ -26,8 +27,8 @@ export default function CreateEventScreen() {
   const router = useRouter();
   const { createEvent } = useEventsContext();
   const { user } = useApp();
-  const scheme = useColorScheme() ?? 'light';
-  const colors = Colors[scheme];
+  const { isDark } = useAppTheme();
+  const colors = Colors[isDark ? 'dark' : 'light'];
 
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
@@ -45,10 +46,16 @@ export default function CreateEventScreen() {
     if (!title.trim()) e.title = 'Title is required.';
     if (!location.trim()) e.location = 'Location is required.';
     if (!category) e.category = 'Please pick a category.';
-    if (!maxSize || isNaN(Number(maxSize)) || Number(maxSize) < 2) {
-      e.maxSize = 'Enter a valid size (min 2).';
-    }
+    const size = parseInt(maxSize, 10);
+    if (isNaN(size) || size < 2) e.maxSize = 'Must be a whole number ≥ 2.';
     return e;
+  }
+
+  function handleMaxSizeChange(text: string) {
+    // Only allow digits
+    const digitsOnly = text.replace(/[^0-9]/g, '');
+    setMaxSize(digitsOnly);
+    setErrors((p) => ({ ...p, maxSize: '' }));
   }
 
   async function handleSubmit() {
@@ -67,7 +74,7 @@ export default function CreateEventScreen() {
         category: category!,
         location: location.trim(),
         startsAt: date.toISOString(),
-        maxSize: Number(maxSize),
+        maxSize: parseInt(maxSize, 10),
         attendees: [user.id],
         createdAt: new Date().toISOString(),
       };
@@ -89,6 +96,7 @@ export default function CreateEventScreen() {
           value={title}
           onChangeText={(t) => { setTitle(t); setErrors((p) => ({ ...p, title: '' })); }}
           error={errors.title}
+          returnKeyType="next"
         />
 
         <AppTextInput
@@ -97,46 +105,82 @@ export default function CreateEventScreen() {
           value={location}
           onChangeText={(t) => { setLocation(t); setErrors((p) => ({ ...p, location: '' })); }}
           error={errors.location}
+          returnKeyType="next"
         />
 
-        {/* Date picker */}
+        {/* Date */}
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.text }]}>Date *</Text>
           <Pressable
-            onPress={() => setShowDatePicker(true)}
-            style={[styles.pickerButton, { borderColor: colors.border, backgroundColor: colors.card }]}
+            onPress={() => { setShowDatePicker(true); setShowTimePicker(false); }}
+            style={[styles.pickerButton, { borderColor: colors.border, backgroundColor: colors.inputBackground }]}
           >
             <Text style={{ color: colors.text }}>
               {date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
             </Text>
           </Pressable>
           {showDatePicker && (
-            <DateTimePicker
-              value={date}
-              mode="date"
-              minimumDate={new Date()}
-              onChange={(_, d) => { setShowDatePicker(false); if (d) setDate(d); }}
-            />
+            <View style={[styles.pickerContainer, { backgroundColor: colors.surface }]}>
+              <DateTimePicker
+                value={date}
+                mode="date"
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                minimumDate={new Date()}
+                textColor={colors.text}
+                onChange={(_, d) => {
+                  if (Platform.OS === 'android') setShowDatePicker(false);
+                  if (d) {
+                    // Preserve the existing time while updating the date
+                    const updated = new Date(d);
+                    updated.setHours(date.getHours(), date.getMinutes());
+                    setDate(updated);
+                  }
+                }}
+              />
+              {Platform.OS === 'ios' && (
+                <Pressable
+                  onPress={() => setShowDatePicker(false)}
+                  style={[styles.doneButton, { borderTopColor: colors.border }]}
+                >
+                  <Text style={[styles.doneText, { color: colors.primary }]}>Done</Text>
+                </Pressable>
+              )}
+            </View>
           )}
         </View>
 
-        {/* Time picker */}
+        {/* Time */}
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.text }]}>Time *</Text>
           <Pressable
-            onPress={() => setShowTimePicker(true)}
-            style={[styles.pickerButton, { borderColor: colors.border, backgroundColor: colors.card }]}
+            onPress={() => { setShowTimePicker(true); setShowDatePicker(false); }}
+            style={[styles.pickerButton, { borderColor: colors.border, backgroundColor: colors.inputBackground }]}
           >
             <Text style={{ color: colors.text }}>
               {date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
             </Text>
           </Pressable>
           {showTimePicker && (
-            <DateTimePicker
-              value={date}
-              mode="time"
-              onChange={(_, d) => { setShowTimePicker(false); if (d) setDate(d); }}
-            />
+            <View style={[styles.pickerContainer, { backgroundColor: colors.surface }]}>
+              <DateTimePicker
+                value={date}
+                mode="time"
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                textColor={colors.text}
+                onChange={(_, d) => {
+                  if (Platform.OS === 'android') setShowTimePicker(false);
+                  if (d) setDate(d);
+                }}
+              />
+              {Platform.OS === 'ios' && (
+                <Pressable
+                  onPress={() => setShowTimePicker(false)}
+                  style={[styles.doneButton, { borderTopColor: colors.border }]}
+                >
+                  <Text style={[styles.doneText, { color: colors.primary }]}>Done</Text>
+                </Pressable>
+              )}
+            </View>
           )}
         </View>
 
@@ -155,10 +199,7 @@ export default function CreateEventScreen() {
                   category === cat && { backgroundColor: CATEGORY_COLORS[cat] },
                 ]}
               >
-                <Text style={[
-                  styles.chipLabel,
-                  { color: category === cat ? '#fff' : CATEGORY_COLORS[cat] },
-                ]}>
+                <Text style={[styles.chipLabel, { color: category === cat ? '#fff' : CATEGORY_COLORS[cat] }]}>
                   {cat}
                 </Text>
               </Pressable>
@@ -170,7 +211,7 @@ export default function CreateEventScreen() {
           label="Max Attendees *"
           placeholder="10"
           value={maxSize}
-          onChangeText={(t) => { setMaxSize(t); setErrors((p) => ({ ...p, maxSize: '' })); }}
+          onChangeText={handleMaxSizeChange}
           error={errors.maxSize}
           keyboardType="number-pad"
         />
@@ -214,6 +255,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     minHeight: 44,
     justifyContent: 'center',
+  },
+  pickerContainer: {
+    borderRadius: BORDER_RADIUS.md,
+    overflow: 'hidden',
+    marginTop: SPACING.xs,
+  },
+  doneButton: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    alignItems: 'flex-end',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
+  doneText: {
+    fontSize: FONT_SIZE.md,
+    fontWeight: '600',
   },
   chips: {
     flexDirection: 'row',

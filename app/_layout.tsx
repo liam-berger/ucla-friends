@@ -5,12 +5,12 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
-
 import { useColorScheme } from '@/components/useColorScheme';
 import { AppProvider, useApp } from '../context/AppContext';
 import { EventsProvider } from '../context/EventsContext';
 import { ChatProvider } from '../context/ChatContext';
 import { useOnboarding } from '../hooks/useOnboarding';
+import { loadSavedTheme } from '../hooks/useAppTheme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,7 +27,9 @@ export default function RootLayout() {
   }, [error]);
 
   useEffect(() => {
-    if (loaded) SplashScreen.hideAsync();
+    if (loaded) {
+      loadSavedTheme().finally(() => SplashScreen.hideAsync());
+    }
   }, [loaded]);
 
   if (!loaded) return null;
@@ -45,24 +47,32 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
-  const { isLoading, isComplete, profile } = useOnboarding();
-  const { setUser } = useApp();
+  const { isLoading, profile } = useOnboarding();
+  const { user, setUser } = useApp();
 
   useEffect(() => {
-    if (!isLoading && profile) setUser(profile);
-  }, [isLoading, profile]);
+    if (!isLoading && profile && !user) {
+      setUser(profile);
+    }
+  }, [isLoading, profile, setUser]);
 
-  // Hold render until onboarding state is known — prevents redirect loop on web
+  // Hold until AsyncStorage + saved theme are both resolved
   if (isLoading) return null;
+
+  const isAuthenticated = user !== null;
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack initialRouteName={isComplete ? '(tabs)' : '(onboarding)'}>
+      {/* key forces a full remount on sign-in/out — no redirect loop */}
+      <Stack
+        key={isAuthenticated ? 'authed' : 'unauthed'}
+        initialRouteName={isAuthenticated ? '(tabs)' : '(onboarding)'}
+      >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
-        <Stack.Screen name="events/[id]/index" options={{ title: 'Event' }} />
+        <Stack.Screen name="events/[id]/index" options={{ title: 'Event Details' }} />
         <Stack.Screen name="events/[id]/chat" options={{ title: 'Chat' }} />
-        <Stack.Screen name="events/create" options={{ title: 'Create Event', presentation: 'modal' }} />
+        <Stack.Screen name="events/create" options={{ title: 'New Event', presentation: 'modal' }} />
         <Stack.Screen name="moderation/report" options={{ title: 'Report', presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>

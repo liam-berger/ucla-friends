@@ -30,7 +30,7 @@ export function AppTextInput({ label, error, containerStyle, style, ...rest }: A
         style={[
           styles.input,
           {
-            backgroundColor: colors.card,
+            backgroundColor: colors.inputBackground,
             color: colors.text,
             borderColor: error ? '#d32f2f' : colors.border,
           },
@@ -52,16 +52,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   input: {
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: BORDER_RADIUS.md,
-    paddingVertical: SPACING.sm + 2,
+    paddingVertical: SPACING.sm + 3,
     paddingHorizontal: SPACING.md,
     fontSize: FONT_SIZE.md,
-    minHeight: 44,
+    minHeight: 46,
   },
   error: {
     fontSize: FONT_SIZE.xs,
     color: '#d32f2f',
-    marginTop: 2,
+    marginTop: 1,
   },
 });

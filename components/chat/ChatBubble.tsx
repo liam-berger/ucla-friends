@@ -1,8 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { ChatMessage } from '../../types/models';
 import { Avatar } from '../ui/Avatar';
-import { UCLA_BLUE } from '../../constants/Colors';
+import Colors, { UCLA_BLUE, UCLA_BLUE_LIGHT } from '../../constants/Colors';
 import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
 
 interface ChatBubbleProps {
@@ -11,6 +11,10 @@ interface ChatBubbleProps {
 }
 
 export function ChatBubble({ message, isOwn }: ChatBubbleProps) {
+  const scheme = useColorScheme() ?? 'light';
+  const colors = Colors[scheme];
+  const bubbleColor = scheme === 'dark' ? UCLA_BLUE_LIGHT : UCLA_BLUE;
+
   const time = new Date(message.sentAt).toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
@@ -24,12 +28,23 @@ export function ChatBubble({ message, isOwn }: ChatBubbleProps) {
         </View>
       )}
 
-      <View style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleOther]}>
+      <View style={[
+        styles.bubble,
+        isOwn
+          ? { backgroundColor: bubbleColor }
+          : { backgroundColor: colors.surfaceVariant },
+      ]}>
         {!isOwn && (
-          <Text style={styles.senderName}>{message.sender}</Text>
+          <Text style={[styles.senderName, { color: colors.primary }]}>
+            {message.sender}
+          </Text>
         )}
-        <Text style={[styles.text, isOwn && styles.textOwn]}>{message.text}</Text>
-        <Text style={[styles.time, isOwn && styles.timeOwn]}>{time}</Text>
+        <Text style={[styles.text, { color: isOwn ? '#fff' : colors.text }]}>
+          {message.text}
+        </Text>
+        <Text style={[styles.time, { color: isOwn ? 'rgba(255,255,255,0.6)' : colors.muted }]}>
+          {time}
+        </Text>
       </View>
     </View>
   );
@@ -40,7 +55,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     marginHorizontal: SPACING.md,
-    marginVertical: SPACING.xs,
+    marginVertical: 3,
     gap: SPACING.sm,
   },
   rowOwn: {
@@ -56,35 +71,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     gap: 2,
   },
-  bubbleOwn: {
-    backgroundColor: UCLA_BLUE,
-    borderBottomRightRadius: 4,
-  },
-  bubbleOther: {
-    backgroundColor: '#f0f0f0',
-    borderBottomLeftRadius: 4,
-  },
   senderName: {
     fontSize: FONT_SIZE.xs,
     fontWeight: '700',
-    color: '#444',
     marginBottom: 2,
   },
   text: {
     fontSize: FONT_SIZE.md,
-    color: '#1a1a1a',
     lineHeight: 20,
-  },
-  textOwn: {
-    color: '#fff',
   },
   time: {
     fontSize: 10,
-    color: '#888',
     alignSelf: 'flex-end',
     marginTop: 2,
-  },
-  timeOwn: {
-    color: 'rgba(255,255,255,0.65)',
   },
 });

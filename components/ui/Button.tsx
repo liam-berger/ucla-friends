@@ -7,8 +7,10 @@ import {
   Text,
   ViewStyle,
 } from 'react-native';
-import { UCLA_BLUE } from '../../constants/Colors';
-import { BORDER_RADIUS, SPACING } from '../../constants/Layout';
+import * as Haptics from 'expo-haptics';
+import { UCLA_BLUE, UCLA_BLUE_LIGHT } from '../../constants/Colors';
+import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
+import { useColorScheme } from '../useColorScheme';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 
@@ -31,25 +33,48 @@ export function Button({
   style,
   fullWidth = false,
 }: ButtonProps) {
+  const scheme = useColorScheme() ?? 'light';
+  const primary = scheme === 'dark' ? UCLA_BLUE_LIGHT : UCLA_BLUE;
   const isDisabled = disabled || loading;
+
+  async function handlePress() {
+    if (isDisabled) return;
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onPress();
+  }
+
+  const bgColor: Record<Variant, string> = {
+    primary: primary,
+    secondary: 'transparent',
+    danger: '#d32f2f',
+    ghost: 'transparent',
+  };
+
+  const labelColor: Record<Variant, string> = {
+    primary: '#fff',
+    secondary: primary,
+    danger: '#fff',
+    ghost: primary,
+  };
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={handlePress}
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
-        styles[variant],
+        { backgroundColor: bgColor[variant] },
+        variant === 'secondary' && { borderWidth: 1.5, borderColor: primary },
         fullWidth && styles.fullWidth,
         isDisabled && styles.disabled,
-        pressed && !isDisabled && styles.pressed,
+        pressed && !isDisabled && { opacity: 0.78 },
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? '#fff' : UCLA_BLUE} size="small" />
+        <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? '#fff' : primary} size="small" />
       ) : (
-        <Text style={[styles.label, styles[`${variant}Label`]]}>{label}</Text>
+        <Text style={[styles.label, { color: labelColor[variant] }]}>{label}</Text>
       )}
     </Pressable>
   );
@@ -57,42 +82,22 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    paddingVertical: SPACING.sm + 2,
+    paddingVertical: SPACING.sm + 3,
     paddingHorizontal: SPACING.lg,
     borderRadius: BORDER_RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 46,
   },
   fullWidth: {
     alignSelf: 'stretch',
   },
-  primary: {
-    backgroundColor: UCLA_BLUE,
-  },
-  secondary: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: UCLA_BLUE,
-  },
-  danger: {
-    backgroundColor: '#d32f2f',
-  },
-  ghost: {
-    backgroundColor: 'transparent',
-  },
   disabled: {
-    opacity: 0.45,
-  },
-  pressed: {
-    opacity: 0.8,
+    opacity: 0.4,
   },
   label: {
-    fontSize: 15,
+    fontSize: FONT_SIZE.md,
     fontWeight: '600',
+    letterSpacing: 0.1,
   },
-  primaryLabel: { color: '#fff' },
-  secondaryLabel: { color: UCLA_BLUE },
-  dangerLabel: { color: '#fff' },
-  ghostLabel: { color: UCLA_BLUE },
 });

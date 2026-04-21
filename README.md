@@ -18,4 +18,3 @@ Description
 
 ## On Eduroam
 On the Eduroam WiFi network, IPs are inconsistent, so often, the local PC server and phone are on different subnetworks. For this reason, use `npx expo start --tunnel` to use Expo's servers instead of a .LAN connection.
-w

@@ -1,16 +1,13 @@
 import { ModerationEntry } from '../types/models';
 import { isSupabaseEnabled } from '../constants/Config';
 import { supabase } from './supabase';
-import { getItem, setItem } from './storageService';
-
-// Offline reports are queued here and can be re-submitted later
-const LOCAL_REPORTS_KEY = 'friends_ucla:local_reports';
+import { getItem, setItem, STORAGE_KEYS } from './storageService';
 
 export async function submitReport(entry: ModerationEntry): Promise<void> {
   if (!isSupabaseEnabled || !supabase) {
     // Offline / local mode — persist the report locally so it isn't lost
-    const existing = await getItem<ModerationEntry[]>(LOCAL_REPORTS_KEY) ?? [];
-    await setItem(LOCAL_REPORTS_KEY, [...existing, entry]);
+    const existing = await getItem<ModerationEntry[]>(STORAGE_KEYS.LOCAL_REPORTS) ?? [];
+    await setItem(STORAGE_KEYS.LOCAL_REPORTS, [...existing, entry]);
     // The caller (report.tsx) will show "Report submitted" — this is correct
     // because the report IS saved and will sync when the backend is configured.
     return;

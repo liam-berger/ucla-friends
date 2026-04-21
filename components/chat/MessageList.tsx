@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { FlatList, Pressable, StyleSheet, Text } from 'react-native';
 import { ChatMessage } from '../../types/models';
 import { ChatBubble } from './ChatBubble';
@@ -16,6 +16,18 @@ interface MessageListProps {
 
 export function MessageList({ messages, currentUserId, onRetry, hasMore, onLoadMore }: MessageListProps) {
   const flatListRef = useRef<FlatList>(null);
+  // Track the ID of the bottom-most message. Scroll to end only when it changes
+  // (a new message was appended). Prepending older messages changes messages[0],
+  // not the last element, so the scroll is correctly suppressed.
+  const lastMessageId = messages[messages.length - 1]?.id;
+  const prevLastId = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (lastMessageId && lastMessageId !== prevLastId.current) {
+      flatListRef.current?.scrollToEnd({ animated: true });
+      prevLastId.current = lastMessageId;
+    }
+  }, [lastMessageId]);
 
   return (
     <FlatList
@@ -40,7 +52,6 @@ export function MessageList({ messages, currentUserId, onRetry, hasMore, onLoadM
         <EmptyState title="No messages yet" message="Be the first to say something!" />
       }
       contentContainerStyle={styles.content}
-      onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
       showsVerticalScrollIndicator={false}
     />
   );

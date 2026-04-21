@@ -18,6 +18,7 @@ import { useOnboarding } from '../../hooks/useOnboarding';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { setItem, STORAGE_KEYS } from '../../services/storageService';
 import { signOut } from '../../services/authService';
+import { upsertProfile } from '../../services/profileService';
 import Colors, { UCLA_BLUE } from '../../constants/Colors';
 import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
 
@@ -48,6 +49,7 @@ export default function ProfileScreen() {
       const updated = { ...user, pfpUrl: result.assets[0].uri };
       setUser(updated);
       await setItem(STORAGE_KEYS.USER_PROFILE, updated);
+      upsertProfile(updated).catch(() => {});
     }
   }
 
@@ -57,6 +59,7 @@ export default function ProfileScreen() {
     setUser(updated);
     try {
       await setItem(STORAGE_KEYS.USER_PROFILE, updated);
+      upsertProfile(updated).catch(() => {});
       setEditingName(false);
     } catch {
       Alert.alert('Error', 'Failed to save. Please try again.');
@@ -70,6 +73,7 @@ export default function ProfileScreen() {
     setUser(updated);
     try {
       await setItem(STORAGE_KEYS.USER_PROFILE, updated);
+      upsertProfile(updated).catch(() => {});
       setEditingBio(false);
     } catch {
       Alert.alert('Error', 'Failed to save. Please try again.');

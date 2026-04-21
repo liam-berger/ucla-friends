@@ -78,6 +78,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   }, [attemptSend]);
 
   const retryMessage = useCallback(async (message: ChatMessage) => {
+    // If already retrying (status was just set to 'sending' by a prior tap), bail.
+    const current = messages[message.conversationId]?.find((m) => m.id === message.id);
+    if (current?.status === 'sending') return;
+
     dispatch({
       type: 'UPDATE_MESSAGE_STATUS',
       conversationId: message.conversationId,
@@ -85,7 +89,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       status: 'sending',
     });
     await attemptSend(message);
-  }, [attemptSend]);
+  }, [attemptSend, messages]);
 
   return (
     <ChatContext.Provider

@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   USER_PROFILE: 'friends_ucla:user_profile',
   LOCAL_EVENTS: 'friends_ucla:local_events',
   JOINED_IDS: 'friends_ucla:joined_ids',
+  LOCAL_REPORTS: 'friends_ucla:local_reports',
 } as const;
 
 export async function getItem<T>(key: string): Promise<T | null> {

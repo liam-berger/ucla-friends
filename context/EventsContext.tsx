@@ -80,6 +80,15 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state.joinedIds, isLoading]);
 
+  // ── Clear per-user state on sign-out ──────────────────────────────────────
+  // EventsProvider is mounted above the Stack so it survives navigation remounts.
+  // When user becomes null (sign-out), wipe joinedIds so the next user starts clean.
+  useEffect(() => {
+    if (!user) {
+      dispatch({ type: 'SET_JOINED_IDS', payload: [] });
+    }
+  }, [user]);
+
   // ── Actions ───────────────────────────────────────────────────────────────
   // No state values in dependency arrays — persistence is handled by effects above.
 

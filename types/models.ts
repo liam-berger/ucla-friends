@@ -23,6 +23,8 @@ export interface EventItem {
   createdAt: string;
 }
 
+export type MessageStatus = 'sending' | 'sent' | 'failed';
+
 export interface ChatMessage {
   id: string;
   conversationId: string;
@@ -30,6 +32,7 @@ export interface ChatMessage {
   senderId: string;
   text: string;
   sentAt: string; // ISO date string
+  status?: MessageStatus; // undefined = sent (for seed data / server rows)
 }
 
 export interface ModerationEntry {

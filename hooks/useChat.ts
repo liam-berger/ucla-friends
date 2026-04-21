@@ -2,9 +2,18 @@ import { useCallback, useEffect } from 'react';
 import { useChatContext } from '../context/ChatContext';
 import { useApp } from '../context/AppContext';
 import { ChatMessage } from '../types/models';
+import { generateId } from '../utils/id';
 
 export function useChat(conversationId: string) {
-  const { messages, isLoading, loadMessages, sendMessage: ctxSend } = useChatContext();
+  const {
+    messages,
+    isLoading,
+    hasMore,
+    loadMessages,
+    loadMoreMessages,
+    sendMessage: ctxSend,
+    retryMessage,
+  } = useChatContext();
   const { user } = useApp();
 
   useEffect(() => {
@@ -15,7 +24,7 @@ export function useChat(conversationId: string) {
     if (!user || !text.trim()) return;
 
     const message: ChatMessage = {
-      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      id: generateId(),
       conversationId,
       sender: user.displayName,
       senderId: user.id,
@@ -26,9 +35,16 @@ export function useChat(conversationId: string) {
     await ctxSend(message);
   }, [conversationId, user, ctxSend]);
 
+  const loadMore = useCallback(() => {
+    loadMoreMessages(conversationId);
+  }, [conversationId, loadMoreMessages]);
+
   return {
     messages: messages[conversationId] ?? [],
     isLoading,
+    hasMore: hasMore[conversationId] ?? false,
     sendMessage,
+    retryMessage,
+    loadMore,
   };
 }

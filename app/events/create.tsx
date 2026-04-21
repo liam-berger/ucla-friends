@@ -18,6 +18,7 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { EventCategory } from '../../types/enums';
 import { EventItem } from '../../types/models';
 import { CATEGORY_COLORS } from '../../components/events/categoryColors';
+import { generateId } from '../../utils/id';
 import Colors from '../../constants/Colors';
 import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
 
@@ -66,7 +67,7 @@ export default function CreateEventScreen() {
     setLoading(true);
     try {
       const event: EventItem = {
-        id: `event-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        id: generateId(),
         title: title.trim(),
         description: description.trim(),
         hostName: user.displayName,

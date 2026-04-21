@@ -1,4 +1,4 @@
-import { ChatMessage, EventItem } from '../types/models';
+import { ChatMessage, EventItem, MessageStatus } from '../types/models';
 
 // ─── Events ─────────────────────────────────────────────────────────────────
 
@@ -58,7 +58,9 @@ export function eventsReducer(state: EventsState, action: EventsAction): EventsS
 
 export type ChatAction =
   | { type: 'SET_MESSAGES'; conversationId: string; payload: ChatMessage[] }
-  | { type: 'APPEND_MESSAGE'; payload: ChatMessage };
+  | { type: 'PREPEND_MESSAGES'; conversationId: string; payload: ChatMessage[] }
+  | { type: 'APPEND_MESSAGE'; payload: ChatMessage }
+  | { type: 'UPDATE_MESSAGE_STATUS'; conversationId: string; messageId: string; status: MessageStatus };
 
 export type ChatState = Record<string, ChatMessage[]>;
 
@@ -66,6 +68,15 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case 'SET_MESSAGES':
       return { ...state, [action.conversationId]: action.payload };
+
+    case 'PREPEND_MESSAGES':
+      return {
+        ...state,
+        [action.conversationId]: [
+          ...action.payload,
+          ...(state[action.conversationId] ?? []),
+        ],
+      };
 
     case 'APPEND_MESSAGE':
       return {
@@ -75,6 +86,17 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           action.payload,
         ],
       };
+
+    case 'UPDATE_MESSAGE_STATUS': {
+      const msgs = state[action.conversationId];
+      if (!msgs) return state;
+      return {
+        ...state,
+        [action.conversationId]: msgs.map((m) =>
+          m.id === action.messageId ? { ...m, status: action.status } : m
+        ),
+      };
+    }
 
     default:
       return state;

@@ -6,11 +6,14 @@ import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { useApp } from '../../context/AppContext';
 import { useOnboarding } from '../../hooks/useOnboarding';
 import { UserProfile } from '../../types/models';
+import { generateId } from '../../utils/id';
+import { upsertProfile } from '../../services/profileService';
 
 export default function ProfileSetupScreen() {
-  // expo-router params can arrive as string | string[]; always normalise to string
-  const params = useLocalSearchParams<{ email?: string | string[] }>();
+  // expo-router params can arrive as string | string[]; always normalise
+  const params = useLocalSearchParams<{ email?: string | string[]; userId?: string | string[] }>();
   const email = Array.isArray(params.email) ? (params.email[0] ?? '') : (params.email ?? '');
+  const authUserId = Array.isArray(params.userId) ? (params.userId[0]) : params.userId;
 
   const { setUser } = useApp();
   const { completeOnboarding } = useOnboarding();
@@ -20,7 +23,7 @@ export default function ProfileSetupScreen() {
     setLoading(true);
     try {
       const profile: UserProfile = {
-        id: `user-${Date.now()}`,
+        id: authUserId || generateId(),
         displayName,
         year,
         email,
@@ -28,12 +31,13 @@ export default function ProfileSetupScreen() {
         pfpUrl: pfpUri,
       };
       await completeOnboarding(profile);
+      // Best-effort sync to Supabase so the profile is available on next login
+      upsertProfile(profile).catch(() => {});
       setUser(profile);
       // AppContext user change triggers Stack remount in _layout.tsx
     } catch {
       Alert.alert('Error', 'Failed to save your profile. Please try again.');
     } finally {
-      // Always reset loading so the button is never permanently stuck
       setLoading(false);
     }
   }

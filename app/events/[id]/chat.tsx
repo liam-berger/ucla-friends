@@ -13,7 +13,7 @@ import { useColorScheme } from '../../../components/useColorScheme';
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { messages, isLoading, sendMessage } = useChat(id ?? '');
+  const { messages, isLoading, hasMore, sendMessage, retryMessage, loadMore } = useChat(id ?? '');
   const { user } = useApp();
   const event = useEventDetail(id ?? '');
   const scheme = useColorScheme() ?? 'light';
@@ -36,7 +36,13 @@ export default function ChatScreen() {
             <ActivityIndicator size="small" color={colors.primary} />
           </View>
         ) : (
-          <MessageList messages={messages} currentUserId={user?.id ?? ''} />
+          <MessageList
+            messages={messages}
+            currentUserId={user?.id ?? ''}
+            onRetry={retryMessage}
+            hasMore={hasMore}
+            onLoadMore={loadMore}
+          />
         )}
 
         <MessageInput onSend={sendMessage} />

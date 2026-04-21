@@ -7,6 +7,7 @@ import { useApp } from '../../context/AppContext';
 import { ModerationTargetType } from '../../types/enums';
 import { ModerationEntry } from '../../types/models';
 import { submitReport } from '../../services/moderationService';
+import { generateId } from '../../utils/id';
 
 export default function ReportScreen() {
   const { targetType, targetId, targetLabel } = useLocalSearchParams<{
@@ -23,7 +24,7 @@ export default function ReportScreen() {
     setLoading(true);
 
     const entry: ModerationEntry = {
-      id: `mod-${Date.now()}`,
+      id: generateId(),
       targetType: (targetType as ModerationTargetType) ?? ModerationTargetType.Event,
       targetId: targetId ?? '',
       targetLabel: targetLabel ?? '',

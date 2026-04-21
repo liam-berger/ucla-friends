@@ -3,7 +3,7 @@ import { isSupabaseEnabled } from '../constants/Config';
 import { supabase } from './supabase';
 
 export type AuthResult =
-  | { success: true; verificationSent: boolean }
+  | { success: true; verificationSent: boolean; userId?: string }
   | { success: false; error: string };
 
 /**
@@ -44,7 +44,7 @@ export async function signUpWithEmail(email: string, password: string): Promise<
   try {
     // emailRedirectTo points back into the app so the verification link opens it
     const redirectTo = Linking.createURL('/auth/callback');
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { emailRedirectTo: redirectTo },
@@ -54,7 +54,7 @@ export async function signUpWithEmail(email: string, password: string): Promise<
       return { success: false, error: mapAuthError(error.message) };
     }
 
-    return { success: true, verificationSent: true };
+    return { success: true, verificationSent: true, userId: data.user?.id };
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error';
     return { success: false, error: mapAuthError(msg) };
@@ -68,13 +68,13 @@ export async function signInWithEmail(email: string, password: string): Promise<
   }
 
   try {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
       return { success: false, error: mapAuthError(error.message) };
     }
 
-    return { success: true, verificationSent: false };
+    return { success: true, verificationSent: false, userId: data.user?.id };
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error';
     return { success: false, error: mapAuthError(msg) };

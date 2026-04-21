@@ -2,24 +2,59 @@ import { ChatMessage } from '../types/models';
 import { SEED_MESSAGES } from '../store/seedData';
 import { supabase } from './supabase';
 
-export async function fetchMessages(conversationId: string): Promise<ChatMessage[]> {
-  if (!supabase) return SEED_MESSAGES[conversationId] ?? [];
+const PAGE_SIZE = 50;
 
-  const { data, error } = await supabase
+export interface FetchMessagesResult {
+  messages: ChatMessage[];
+  hasMore: boolean;
+}
+
+/**
+ * Fetch messages with cursor-based pagination.
+ * `before` is an ISO date string — only messages sent before it are returned.
+ */
+export async function fetchMessages(
+  conversationId: string,
+  before?: string,
+): Promise<FetchMessagesResult> {
+  if (!supabase) {
+    const all = SEED_MESSAGES[conversationId] ?? [];
+    // Simulate pagination on seed data
+    const filtered = before
+      ? all.filter((m) => m.sentAt < before)
+      : all;
+    const page = filtered.slice(-PAGE_SIZE);
+    return { messages: page, hasMore: filtered.length > PAGE_SIZE };
+  }
+
+  let query = supabase
     .from('messages')
     .select('*')
     .eq('conversation_id', conversationId)
-    .order('sent_at', { ascending: true });
+    .order('sent_at', { ascending: false })
+    .limit(PAGE_SIZE + 1); // fetch one extra to know if there are more
 
-  if (error || !data) return SEED_MESSAGES[conversationId] ?? [];
+  if (before) {
+    query = query.lt('sent_at', before);
+  }
 
-  return data.map(rowToMessage);
+  const { data, error } = await query;
+
+  if (error || !data) {
+    const seed = SEED_MESSAGES[conversationId] ?? [];
+    return { messages: seed, hasMore: false };
+  }
+
+  const hasMore = data.length > PAGE_SIZE;
+  const page = hasMore ? data.slice(0, PAGE_SIZE) : data;
+  // Reverse back to chronological order (oldest first)
+  return { messages: page.reverse().map(rowToMessage), hasMore };
 }
 
 export async function sendMessage(message: ChatMessage): Promise<void> {
   if (!supabase) return;
 
-  await supabase.from('messages').insert({
+  const { error } = await supabase.from('messages').insert({
     id: message.id,
     conversation_id: message.conversationId,
     sender: message.sender,
@@ -27,6 +62,10 @@ export async function sendMessage(message: ChatMessage): Promise<void> {
     text: message.text,
     sent_at: message.sentAt,
   });
+
+  if (error) {
+    throw new Error(error.message);
+  }
 }
 
 function rowToMessage(row: Record<string, unknown>): ChatMessage {

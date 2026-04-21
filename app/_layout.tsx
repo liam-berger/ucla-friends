@@ -59,25 +59,18 @@ function RootLayoutNav() {
     }
   }, [isLoading, profile, setUser]);
 
-  // Handle deep links from Supabase email verification.
-  // When the user taps the verification link, the OS opens the app with the
-  // auth tokens in the URL fragment. Calling getSession() causes the Supabase
-  // client to parse those tokens and establish an active session.
+  // Deep links for email verification are handled by the /auth/callback route.
+  // For cold-start deep links that include auth tokens (fragment-based),
+  // refresh the Supabase session so it picks up the tokens.
   useEffect(() => {
     function handleUrl({ url }: { url: string }) {
       if (!supabase) return;
-      // Only process URLs that look like auth callbacks
       if (url.includes('access_token') || url.includes('type=signup') || url.includes('type=recovery')) {
-        supabase.auth.getSession().catch(() => {
-          // Non-fatal: session may already be valid or tokens may have expired
-        });
+        supabase.auth.getSession().catch(() => {});
       }
     }
 
-    // App opened via deep link while already running
     const sub = Linking.addEventListener('url', handleUrl);
-
-    // App cold-started from a deep link
     Linking.getInitialURL().then((url) => {
       if (url) handleUrl({ url });
     }).catch(() => {});
@@ -103,6 +96,7 @@ function RootLayoutNav() {
         <Stack.Screen name="events/[id]/chat" options={{ title: 'Chat' }} />
         <Stack.Screen name="events/create" options={{ title: 'New Event', presentation: 'modal' }} />
         <Stack.Screen name="moderation/report" options={{ title: 'Report', presentation: 'modal' }} />
+        <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../../services/supabase';
 import Colors from '../../constants/Colors';
@@ -16,18 +16,24 @@ export default function AuthCallbackScreen() {
   const router = useRouter();
   const scheme = useColorScheme() ?? 'light';
   const colors = Colors[scheme];
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     async function handleCallback() {
       if (supabase) {
         try {
-          await supabase.auth.getSession();
+          const { data } = await supabase.auth.getSession();
+          if (!data.session) {
+            // Link expired or already used — stay on this screen with an error
+            // for 2 s, then fall through to onboarding so the user can re-auth.
+            setFailed(true);
+            await new Promise((r) => setTimeout(r, 2000));
+          }
         } catch {
-          // Non-fatal: token may have expired or session is already valid
+          setFailed(true);
+          await new Promise((r) => setTimeout(r, 2000));
         }
       }
-      // Navigate to the root — _layout.tsx will route to tabs or onboarding
-      // based on auth state
       router.replace('/');
     }
 
@@ -36,8 +42,16 @@ export default function AuthCallbackScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ActivityIndicator size="large" color={colors.primary} />
-      <Text style={[styles.text, { color: colors.muted }]}>Verifying your email…</Text>
+      {failed ? (
+        <Text style={[styles.text, { color: '#d32f2f' }]}>
+          Verification link expired or already used. Please sign in again.
+        </Text>
+      ) : (
+        <>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={[styles.text, { color: colors.muted }]}>Verifying your email…</Text>
+        </>
+      )}
     </View>
   );
 }

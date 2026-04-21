@@ -3,7 +3,10 @@ import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
 import { ChatMessage } from '../../types/models';
 import { Avatar } from '../ui/Avatar';
 import Colors, { UCLA_BLUE, UCLA_BLUE_LIGHT } from '../../constants/Colors';
-import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
+import { FONT_SIZE, SPACING } from '../../constants/Layout';
+
+const R = 18; // base corner radius
+const TAIL = 4; // flattened corner where the "tail" is
 
 interface ChatBubbleProps {
   message: ChatMessage;
@@ -24,12 +27,16 @@ export function ChatBubble({ message, isOwn, onRetry }: ChatBubbleProps) {
     minute: '2-digit',
   });
 
+  // Own messages: flat bottom-right corner. Others: flat bottom-left corner.
+  const bubbleRadius = isOwn
+    ? { borderTopLeftRadius: R, borderTopRightRadius: R, borderBottomLeftRadius: R, borderBottomRightRadius: TAIL }
+    : { borderTopLeftRadius: R, borderTopRightRadius: R, borderBottomLeftRadius: TAIL, borderBottomRightRadius: R };
+
   const bubble = (
     <View style={[
       styles.bubble,
-      isOwn
-        ? { backgroundColor: bubbleColor }
-        : { backgroundColor: colors.surfaceVariant },
+      bubbleRadius,
+      isOwn ? { backgroundColor: bubbleColor } : { backgroundColor: colors.surfaceVariant },
       isSending && styles.sending,
     ]}>
       {!isOwn && (
@@ -41,9 +48,7 @@ export function ChatBubble({ message, isOwn, onRetry }: ChatBubbleProps) {
         {message.text}
       </Text>
       <View style={styles.metaRow}>
-        {isFailed && (
-          <Text style={styles.failedLabel}>Failed — tap to retry</Text>
-        )}
+        {isFailed && <Text style={styles.failedLabel}>Failed — tap to retry</Text>}
         {isSending && (
           <Text style={[styles.statusLabel, { color: isOwn ? 'rgba(255,255,255,0.5)' : colors.muted }]}>
             Sending…
@@ -85,7 +90,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     marginHorizontal: SPACING.md,
-    marginVertical: 3,
+    marginVertical: 2,
     gap: SPACING.sm,
   },
   rowOwn: {
@@ -95,14 +100,13 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   bubble: {
-    maxWidth: '75%',
-    borderRadius: BORDER_RADIUS.lg,
+    maxWidth: '78%',
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
     gap: 2,
   },
   sending: {
-    opacity: 0.6,
+    opacity: 0.55,
   },
   senderName: {
     fontSize: FONT_SIZE.xs,
@@ -111,7 +115,7 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: FONT_SIZE.md,
-    lineHeight: 20,
+    lineHeight: 21,
   },
   metaRow: {
     flexDirection: 'row',

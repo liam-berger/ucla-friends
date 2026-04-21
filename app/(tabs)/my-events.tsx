@@ -27,6 +27,7 @@ export default function MyEventsScreen() {
     return (
       <ScreenWrapper>
         <EmptyState
+          icon="📅"
           title="Nothing here yet"
           message="Create an event or join one from the feed."
         />

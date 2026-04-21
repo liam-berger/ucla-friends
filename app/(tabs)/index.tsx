@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { EventCategory } from '../../types/enums';
 import { useEvents } from '../../hooks/useEvents';
 import { FilterBar } from '../../components/events/FilterBar';
@@ -12,6 +12,9 @@ export default function FeedScreen() {
 
   const { events, joinedIds, isLoading } = useEvents({ category, query });
 
+  const handleSearch = useCallback((q: string) => setQuery(q), []);
+  const handleFilter = useCallback((cat: EventCategory | null) => setCategory(cat), []);
+
   return (
     <ScreenWrapper>
       <EventList
@@ -20,8 +23,8 @@ export default function FeedScreen() {
         isLoading={isLoading}
         header={
           <>
-            <SearchBar onSearch={setQuery} />
-            <FilterBar selected={category} onSelect={setCategory} />
+            <SearchBar onSearch={handleSearch} />
+            <FilterBar selected={category} onSelect={handleFilter} />
           </>
         }
       />

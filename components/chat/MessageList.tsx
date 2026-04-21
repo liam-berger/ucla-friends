@@ -49,7 +49,7 @@ export function MessageList({ messages, currentUserId, onRetry, hasMore, onLoadM
         ) : null
       }
       ListEmptyComponent={
-        <EmptyState title="No messages yet" message="Be the first to say something!" />
+        <EmptyState icon="💬" title="No messages yet" message="Be the first to say something!" />
       }
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}

@@ -49,6 +49,7 @@ export default function CreateEventScreen() {
     if (!category) e.category = 'Please pick a category.';
     const size = parseInt(maxSize, 10);
     if (isNaN(size) || size < 2 || size > 500) e.maxSize = 'Must be a whole number between 2 and 500.';
+    if (date.getTime() <= Date.now()) e.date = 'Event must be scheduled in the future.';
     return e;
   }
 
@@ -113,13 +114,14 @@ export default function CreateEventScreen() {
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.text }]}>Date *</Text>
           <Pressable
-            onPress={() => { setShowDatePicker(true); setShowTimePicker(false); }}
-            style={[styles.pickerButton, { borderColor: colors.border, backgroundColor: colors.inputBackground }]}
+            onPress={() => { setShowDatePicker(true); setShowTimePicker(false); setErrors((p) => ({ ...p, date: '' })); }}
+            style={[styles.pickerButton, { borderColor: errors.date ? '#d32f2f' : colors.border, backgroundColor: colors.inputBackground }]}
           >
             <Text style={{ color: colors.text }}>
               {date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
             </Text>
           </Pressable>
+          {errors.date ? <Text style={styles.error}>{errors.date}</Text> : null}
           {showDatePicker && (
             <View style={[styles.pickerContainer, { backgroundColor: colors.surface }]}>
               <DateTimePicker
@@ -135,6 +137,7 @@ export default function CreateEventScreen() {
                     const updated = new Date(d);
                     updated.setHours(date.getHours(), date.getMinutes());
                     setDate(updated);
+                    setErrors((p) => ({ ...p, date: '' }));
                   }
                 }}
               />

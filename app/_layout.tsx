@@ -8,9 +8,9 @@ import { useEffect } from 'react';
 import 'react-native-reanimated';
 import { useColorScheme } from '@/components/useColorScheme';
 import { AppProvider, useApp } from '../context/AppContext';
+import { OnboardingProvider, useOnboarding } from '../context/OnboardingContext';
 import { EventsProvider } from '../context/EventsContext';
 import { ChatProvider } from '../context/ChatContext';
-import { useOnboarding } from '../hooks/useOnboarding';
 import { loadSavedTheme } from '../hooks/useAppTheme';
 import { supabase } from '../services/supabase';
 
@@ -38,11 +38,13 @@ export default function RootLayout() {
 
   return (
     <AppProvider>
-      <EventsProvider>
-        <ChatProvider>
-          <RootLayoutNav />
-        </ChatProvider>
-      </EventsProvider>
+      <OnboardingProvider>
+        <EventsProvider>
+          <ChatProvider>
+            <RootLayoutNav />
+          </ChatProvider>
+        </EventsProvider>
+      </OnboardingProvider>
     </AppProvider>
   );
 }
@@ -52,16 +54,16 @@ function RootLayoutNav() {
   const { isLoading, profile } = useOnboarding();
   const { user, setUser } = useApp();
 
-  // Sync persisted profile into app context on first mount
+  // On cold start, restore persisted profile into AppContext.
+  // useOnboarding is now a shared context, so this is the single source of truth.
   useEffect(() => {
     if (!isLoading && profile && !user) {
       setUser(profile);
     }
-  }, [isLoading, profile, setUser]);
+  }, [isLoading, profile, user, setUser]);
 
-  // Deep links for email verification are handled by the /auth/callback route.
-  // For cold-start deep links that include auth tokens (fragment-based),
-  // refresh the Supabase session so it picks up the tokens.
+  // Deep links for email verification are handled by /auth/callback.
+  // For cold-start deep links with auth tokens, refresh the Supabase session.
   useEffect(() => {
     function handleUrl({ url }: { url: string }) {
       if (!supabase) return;
@@ -78,14 +80,12 @@ function RootLayoutNav() {
     return () => sub.remove();
   }, []);
 
-  // Hold render until AsyncStorage + saved theme are both resolved
   if (isLoading) return null;
 
   const isAuthenticated = user !== null;
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      {/* key forces a full remount on sign-in/out — no redirect loop */}
       <Stack
         key={isAuthenticated ? 'authed' : 'unauthed'}
         initialRouteName={isAuthenticated ? '(tabs)' : '(onboarding)'}

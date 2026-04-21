@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FontAwesome } from '@expo/vector-icons';
 import { AppTextInput } from '../ui/AppTextInput';
 import { Button } from '../ui/Button';
 import Colors, { UCLA_BLUE, UCLA_GOLD } from '../../constants/Colors';
@@ -24,12 +25,20 @@ export function EmailGateForm({ onSignUp, onSignIn, loading = false }: EmailGate
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const passwordRef = useRef<TextInput>(null);
+  const confirmRef = useRef<TextInput>(null);
 
   function switchMode(next: 'signup' | 'login') {
     setMode(next);
     setErrors({});
+    setPassword('');
     setConfirm('');
+    setShowPassword(false);
+    setShowConfirm(false);
   }
 
   function validate() {
@@ -64,37 +73,27 @@ export function EmailGateForm({ onSignUp, onSignIn, loading = false }: EmailGate
         <Text style={[styles.tagline, { color: colors.muted }]}>Find your people. Make plans.</Text>
       </View>
 
-      {/* Login / Sign-up tab switcher */}
+      {/* Tab switcher */}
       <View style={[styles.tabs, { backgroundColor: colors.surfaceVariant }]}>
-        <Pressable
-          style={[
-            styles.tab,
-            !isLogin && { backgroundColor: colors.surface, shadowOpacity: 0.08 },
-          ]}
-          onPress={() => switchMode('signup')}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: !isLogin }}
-        >
-          <Text style={[styles.tabLabel, { color: !isLogin ? colors.text : colors.muted }]}>
-            Create Account
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[
-            styles.tab,
-            isLogin && { backgroundColor: colors.surface, shadowOpacity: 0.08 },
-          ]}
-          onPress={() => switchMode('login')}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: isLogin }}
-        >
-          <Text style={[styles.tabLabel, { color: isLogin ? colors.text : colors.muted }]}>
-            Log In
-          </Text>
-        </Pressable>
+        {(['signup', 'login'] as const).map((m) => {
+          const active = mode === m;
+          return (
+            <Pressable
+              key={m}
+              style={[styles.tab, active && { backgroundColor: colors.surface, shadowOpacity: 0.08 }]}
+              onPress={() => switchMode(m)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[styles.tabLabel, { color: active ? colors.text : colors.muted }]}>
+                {m === 'signup' ? 'Create Account' : 'Log In'}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
-      {/* Form fields */}
+      {/* Form */}
       <View style={styles.form}>
         <AppTextInput
           label="Campus Email"
@@ -106,31 +105,52 @@ export function EmailGateForm({ onSignUp, onSignIn, loading = false }: EmailGate
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
         />
 
-        <AppTextInput
-          label="Password"
-          placeholder={isLogin ? 'Your password' : 'At least 8 characters'}
-          value={password}
-          onChangeText={(t) => { setPassword(t); setErrors((p) => ({ ...p, password: '' })); }}
-          error={errors.password}
-          secureTextEntry
-          returnKeyType={isLogin ? 'done' : 'next'}
-          onSubmitEditing={isLogin ? handleSubmit : undefined}
-        />
-
-        {/* Confirm password only shown during sign-up */}
-        {!isLogin && (
+        {/* Password with show/hide toggle */}
+        <View>
           <AppTextInput
-            label="Confirm Password"
-            placeholder="Re-enter password"
-            value={confirm}
-            onChangeText={(t) => { setConfirm(t); setErrors((p) => ({ ...p, confirm: '' })); }}
-            error={errors.confirm}
-            secureTextEntry
-            returnKeyType="done"
-            onSubmitEditing={handleSubmit}
+            ref={passwordRef}
+            label="Password"
+            placeholder={isLogin ? 'Your password' : 'At least 8 characters'}
+            value={password}
+            onChangeText={(t) => { setPassword(t); setErrors((p) => ({ ...p, password: '' })); }}
+            error={errors.password}
+            secureTextEntry={!showPassword}
+            returnKeyType={isLogin ? 'done' : 'next'}
+            onSubmitEditing={isLogin ? handleSubmit : () => confirmRef.current?.focus()}
           />
+          <Pressable
+            onPress={() => setShowPassword((v) => !v)}
+            style={styles.eyeButton}
+            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+          >
+            <FontAwesome name={showPassword ? 'eye-slash' : 'eye'} size={16} color={colors.muted} />
+          </Pressable>
+        </View>
+
+        {!isLogin && (
+          <View>
+            <AppTextInput
+              ref={confirmRef}
+              label="Confirm Password"
+              placeholder="Re-enter password"
+              value={confirm}
+              onChangeText={(t) => { setConfirm(t); setErrors((p) => ({ ...p, confirm: '' })); }}
+              error={errors.confirm}
+              secureTextEntry={!showConfirm}
+              returnKeyType="done"
+              onSubmitEditing={handleSubmit}
+            />
+            <Pressable
+              onPress={() => setShowConfirm((v) => !v)}
+              style={styles.eyeButton}
+              accessibilityLabel={showConfirm ? 'Hide password' : 'Show password'}
+            >
+              <FontAwesome name={showConfirm ? 'eye-slash' : 'eye'} size={16} color={colors.muted} />
+            </Pressable>
+          </View>
         )}
 
         <Button
@@ -179,7 +199,6 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.md - 2,
     alignItems: 'center',
-    // shadow visible only on active tab (iOS)
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowRadius: 2,
@@ -192,6 +211,13 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: SPACING.md,
+  },
+  eyeButton: {
+    position: 'absolute',
+    right: SPACING.md,
+    // Sits inside the input row: label height ~18 + gap 4 + (minHeight 46 / 2) - icon/2 = ~39
+    bottom: 15,
+    padding: 4,
   },
   hint: {
     fontSize: FONT_SIZE.xs,

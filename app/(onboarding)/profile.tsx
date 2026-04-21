@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { ProfileSetupForm } from '../../components/onboarding/ProfileSetupForm';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { useApp } from '../../context/AppContext';
-import { useOnboarding } from '../../hooks/useOnboarding';
+import { useOnboarding } from '../../context/OnboardingContext';
 import { UserProfile } from '../../types/models';
 import { generateId } from '../../utils/id';
 import { upsertProfile } from '../../services/profileService';

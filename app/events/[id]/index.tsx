@@ -22,7 +22,7 @@ export default function EventDetailScreen() {
   if (!event) {
     return (
       <ScreenWrapper>
-        <EmptyState title="Event not found" message="It may have been removed." />
+        <EmptyState icon="🔎" title="Event not found" message="It may have been removed." />
       </ScreenWrapper>
     );
   }

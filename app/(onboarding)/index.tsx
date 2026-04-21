@@ -6,7 +6,7 @@ import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { signUpWithEmail, signInWithEmail } from '../../services/authService';
 import { fetchProfileByEmail } from '../../services/profileService';
 import { useApp } from '../../context/AppContext';
-import { useOnboarding } from '../../hooks/useOnboarding';
+import { useOnboarding } from '../../context/OnboardingContext';
 
 export default function EmailGateScreen() {
   const router = useRouter();

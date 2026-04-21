@@ -41,6 +41,7 @@ export function EventList({
       ListHeaderComponent={header}
       ListEmptyComponent={
         <EmptyState
+          icon="🔍"
           title="No events found"
           message="Try a different filter or be the first to create one!"
         />

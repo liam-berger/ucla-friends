@@ -36,10 +36,11 @@ export function ReportForm({ targetLabel, onSubmit, loading = false }: ReportFor
         label="What happened?"
         placeholder="Describe the issue so our team can review it…"
         value={reason}
-        onChangeText={(t) => { setReason(t); setError(''); }}
+        onChangeText={(t) => { setReason(t.slice(0, 1000)); setError(''); }}
         error={error}
         multiline
         numberOfLines={5}
+        maxLength={1000}
         style={styles.textarea}
       />
 

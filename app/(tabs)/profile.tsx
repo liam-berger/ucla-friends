@@ -14,7 +14,7 @@ import { AppTextInput } from '../../components/ui/AppTextInput';
 import { Button } from '../../components/ui/Button';
 import { ScreenWrapper } from '../../components/ui/ScreenWrapper';
 import { useApp } from '../../context/AppContext';
-import { useOnboarding } from '../../hooks/useOnboarding';
+import { useOnboarding } from '../../context/OnboardingContext';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { setItem, STORAGE_KEYS } from '../../services/storageService';
 import { signOut } from '../../services/authService';
@@ -54,7 +54,11 @@ export default function ProfileScreen() {
   }
 
   async function saveName() {
-    if (!user || !name.trim()) return;
+    if (!user) return;
+    if (!name.trim()) {
+      Alert.alert('Invalid name', 'Display name cannot be empty.');
+      return;
+    }
     const updated = { ...user, displayName: name.trim() };
     setUser(updated);
     try {
@@ -126,6 +130,7 @@ export default function ProfileScreen() {
               <Text style={styles.cameraIcon}>📷</Text>
             </View>
           </Pressable>
+          <Text style={[styles.displayName, { color: colors.text }]}>{user.displayName}</Text>
           <Text style={[styles.yearBadge, { color: UCLA_BLUE }]}>{user.year}</Text>
           <Text style={[styles.email, { color: colors.muted }]}>{user.email}</Text>
         </View>
@@ -177,10 +182,11 @@ export default function ProfileScreen() {
             <View style={styles.bioEditBlock}>
               <AppTextInput
                 value={bio}
-                onChangeText={setBio}
+                onChangeText={(t) => setBio(t.slice(0, 200))}
                 placeholder="Tell people about yourself…"
                 multiline
                 numberOfLines={3}
+                maxLength={200}
                 style={styles.bioTextArea}
                 autoFocus
               />
@@ -260,15 +266,21 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
+    borderWidth: 2,
+    borderColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.2,
     shadowRadius: 3,
     elevation: 3,
   },
   cameraIcon: { fontSize: 14 },
+  displayName: {
+    fontSize: FONT_SIZE.lg,
+    fontWeight: '700',
+  },
   yearBadge: {
     fontSize: FONT_SIZE.sm,
     fontWeight: '700',

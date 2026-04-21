@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { FontAwesome } from '@expo/vector-icons';
 import { AppTextInput } from '../ui/AppTextInput';
 import { Button } from '../ui/Button';
 import Colors, { UCLA_BLUE } from '../../constants/Colors';
@@ -8,6 +9,8 @@ import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
 import { useColorScheme } from '../useColorScheme';
 
 const YEAR_OPTIONS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Grad', 'Staff', 'Other'];
+const BIO_MAX = 200;
+const NAME_MAX = 40;
 
 interface ProfileSetupFormProps {
   onSubmit: (displayName: string, year: string, bio: string, pfpUri?: string) => void;
@@ -23,6 +26,8 @@ export function ProfileSetupForm({ onSubmit, loading = false }: ProfileSetupForm
   const [bio, setBio] = useState('');
   const [pfpUri, setPfpUri] = useState<string | undefined>();
   const [errors, setErrors] = useState<{ name?: string; year?: string }>({});
+
+  const bioRef = useRef<TextInput>(null);
 
   async function pickImage() {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -46,26 +51,38 @@ export function ProfileSetupForm({ onSubmit, loading = false }: ProfileSetupForm
     onSubmit(displayName.trim(), year, bio.trim(), pfpUri);
   }
 
+  const bioRemaining = BIO_MAX - bio.length;
+  const bioNearLimit = bioRemaining <= 30;
+
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={[styles.title, { color: colors.text }]}>Set up your profile</Text>
-      <Text style={[styles.subtitle, { color: colors.muted }]}>How other Bruins will see you.</Text>
+      <View style={styles.headingBlock}>
+        <Text style={[styles.title, { color: colors.text }]}>Set up your profile</Text>
+        <Text style={[styles.subtitle, { color: colors.muted }]}>How other Bruins will see you.</Text>
+      </View>
 
       {/* Avatar picker */}
       <View style={styles.avatarSection}>
-        <Pressable onPress={pickImage} style={styles.avatarRing}>
+        <Pressable
+          onPress={pickImage}
+          style={({ pressed }) => [styles.avatarRing, pressed && { opacity: 0.75 }]}
+          accessibilityLabel="Pick a profile photo"
+        >
           {pfpUri ? (
             <Image source={{ uri: pfpUri }} style={styles.avatarImage} />
           ) : (
             <View style={styles.avatarPlaceholder}>
               <Text style={styles.avatarPlaceholderText}>
-                {displayName ? displayName[0]?.toUpperCase() : '+'}
+                {displayName ? displayName[0]?.toUpperCase() : ''}
               </Text>
+              {!displayName && (
+                <FontAwesome name="camera" size={22} color={UCLA_BLUE} style={styles.cameraIcon} />
+              )}
             </View>
           )}
         </Pressable>
         <Pressable onPress={pickImage}>
-          <Text style={styles.avatarLabel}>Add photo</Text>
+          <Text style={styles.avatarLabel}>{pfpUri ? 'Change photo' : 'Add photo'}</Text>
         </Pressable>
       </View>
 
@@ -74,21 +91,35 @@ export function ProfileSetupForm({ onSubmit, loading = false }: ProfileSetupForm
           label="Display Name *"
           placeholder="e.g. Alex Chen"
           value={displayName}
-          onChangeText={(t) => { setDisplayName(t); setErrors((p) => ({ ...p, name: '' })); }}
+          onChangeText={(t) => {
+            setDisplayName(t.slice(0, NAME_MAX));
+            setErrors((p) => ({ ...p, name: '' }));
+          }}
           error={errors.name}
           autoCorrect={false}
           returnKeyType="next"
+          onSubmitEditing={() => bioRef.current?.focus()}
         />
 
-        <AppTextInput
-          label="Bio"
-          placeholder="A quick intro about yourself…"
-          value={bio}
-          onChangeText={setBio}
-          multiline
-          numberOfLines={3}
-          style={styles.bioInput}
-        />
+        {/* Bio with character counter */}
+        <View style={styles.bioSection}>
+          <AppTextInput
+            ref={bioRef}
+            label="Bio"
+            placeholder="A quick intro about yourself…"
+            value={bio}
+            onChangeText={(t) => setBio(t.slice(0, BIO_MAX))}
+            multiline
+            numberOfLines={3}
+            style={styles.bioInput}
+          />
+          <Text style={[
+            styles.charCount,
+            { color: bioNearLimit ? (bioRemaining <= 0 ? '#d32f2f' : '#e65100') : colors.muted },
+          ]}>
+            {bioRemaining}
+          </Text>
+        </View>
 
         <View style={styles.yearSection}>
           <Text style={[styles.yearLabel, { color: colors.text }]}>Year / Affiliation *</Text>
@@ -128,23 +159,25 @@ const styles = StyleSheet.create({
     padding: SPACING.xl,
     gap: SPACING.lg,
   },
+  headingBlock: {
+    gap: SPACING.xs,
+  },
   title: {
     fontSize: FONT_SIZE.xxl,
     fontWeight: '700',
   },
   subtitle: {
     fontSize: FONT_SIZE.md,
-    marginTop: -SPACING.sm,
   },
   avatarSection: {
     alignItems: 'center',
     gap: SPACING.sm,
   },
   avatarRing: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    borderWidth: 3,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    borderWidth: 2.5,
     borderColor: UCLA_BLUE,
     borderStyle: 'dashed',
     overflow: 'hidden',
@@ -152,22 +185,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarImage: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
   },
   avatarPlaceholder: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: UCLA_BLUE + '18',
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: UCLA_BLUE + '12',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarPlaceholderText: {
-    fontSize: 32,
+    fontSize: 34,
     fontWeight: '700',
     color: UCLA_BLUE,
+  },
+  cameraIcon: {
+    marginTop: 2,
   },
   avatarLabel: {
     color: UCLA_BLUE,
@@ -177,9 +213,17 @@ const styles = StyleSheet.create({
   form: {
     gap: SPACING.lg,
   },
+  bioSection: {
+    gap: SPACING.xs,
+  },
   bioInput: {
-    height: 80,
+    height: 88,
     textAlignVertical: 'top',
+  },
+  charCount: {
+    fontSize: FONT_SIZE.xs,
+    textAlign: 'right',
+    marginTop: -SPACING.xs,
   },
   yearSection: {
     gap: SPACING.sm,

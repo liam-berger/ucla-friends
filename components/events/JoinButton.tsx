@@ -21,8 +21,11 @@ export function JoinButton({ event }: JoinButtonProps) {
 
   async function handleJoin() {
     setLoading(true);
-    await joinEvent(event.id);
-    setLoading(false);
+    try {
+      await joinEvent(event.id);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleLeave() {

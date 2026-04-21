@@ -47,7 +47,7 @@ export default function CreateEventScreen() {
     if (!location.trim()) e.location = 'Location is required.';
     if (!category) e.category = 'Please pick a category.';
     const size = parseInt(maxSize, 10);
-    if (isNaN(size) || size < 2) e.maxSize = 'Must be a whole number ≥ 2.';
+    if (isNaN(size) || size < 2 || size > 500) e.maxSize = 'Must be a whole number between 2 and 500.';
     return e;
   }
 
@@ -169,7 +169,14 @@ export default function CreateEventScreen() {
                 textColor={colors.text}
                 onChange={(_, d) => {
                   if (Platform.OS === 'android') setShowTimePicker(false);
-                  if (d) setDate(d);
+                  if (d) {
+                    // Preserve the user-selected date; only update hours/minutes.
+                    // On Android, `d` is a new Date whose date portion defaults to
+                    // today, so we must merge time into the existing date value.
+                    const updated = new Date(date);
+                    updated.setHours(d.getHours(), d.getMinutes(), 0, 0);
+                    setDate(updated);
+                  }
                 }}
               />
               {Platform.OS === 'ios' && (

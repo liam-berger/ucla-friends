@@ -84,8 +84,10 @@ export default function ProfileScreen() {
         text: 'Sign Out',
         style: 'destructive',
         onPress: async () => {
-          await signOut();
-          await resetOnboarding();
+          // signOut() never throws (best-effort remote). resetOnboarding()
+          // errors are non-fatal. setUser(null) MUST always run.
+          try { await signOut(); } catch { /* handled inside signOut */ }
+          try { await resetOnboarding(); } catch { /* storage error; proceed */ }
           setUser(null); // triggers Stack key change → back to onboarding
         },
       },

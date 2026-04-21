@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { ChatMessage } from '../types/models';
 
 export function useChat(conversationId: string) {
-  const { messages, loadMessages, sendMessage: ctxSend } = useChatContext();
+  const { messages, isLoading, loadMessages, sendMessage: ctxSend } = useChatContext();
   const { user } = useApp();
 
   useEffect(() => {
@@ -28,6 +28,7 @@ export function useChat(conversationId: string) {
 
   return {
     messages: messages[conversationId] ?? [],
+    isLoading,
     sendMessage,
   };
 }

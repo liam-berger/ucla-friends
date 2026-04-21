@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { MessageList } from '../../../components/chat/MessageList';
 import { MessageInput } from '../../../components/chat/MessageInput';
 import { ScreenWrapper } from '../../../components/ui/ScreenWrapper';
@@ -13,7 +13,7 @@ import { useColorScheme } from '../../../components/useColorScheme';
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { messages, sendMessage } = useChat(id ?? '');
+  const { messages, isLoading, sendMessage } = useChat(id ?? '');
   const { user } = useApp();
   const event = useEventDetail(id ?? '');
   const scheme = useColorScheme() ?? 'light';
@@ -31,7 +31,14 @@ export default function ChatScreen() {
           </View>
         )}
 
-        <MessageList messages={messages} currentUserId={user?.id ?? ''} />
+        {isLoading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="small" color={colors.primary} />
+          </View>
+        ) : (
+          <MessageList messages={messages} currentUserId={user?.id ?? ''} />
+        )}
+
         <MessageInput onSend={sendMessage} />
       </View>
     </ScreenWrapper>
@@ -51,5 +58,10 @@ const styles = StyleSheet.create({
   infoText: {
     fontSize: FONT_SIZE.xs,
     fontWeight: '500',
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

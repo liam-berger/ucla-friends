@@ -33,61 +33,80 @@ export function EventsProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(eventsReducer, INITIAL_STATE);
   const [isLoading, setIsLoading] = React.useState(true);
 
+  // ── Initial load ──────────────────────────────────────────────────────────
   useEffect(() => {
+    let cancelled = false;
+
     async function load() {
       setIsLoading(true);
       setSyncStatus(SyncStatus.Syncing);
+
       try {
         const remote = await fetchEvents();
-        dispatch({ type: 'SET_EVENTS', payload: remote });
-        setSyncStatus(isSupabaseEnabled ? SyncStatus.Online : SyncStatus.Offline);
+        if (!cancelled) {
+          dispatch({ type: 'SET_EVENTS', payload: remote });
+          setSyncStatus(isSupabaseEnabled ? SyncStatus.Online : SyncStatus.Offline);
+        }
       } catch {
-        const cached = await getItem<EventItem[]>(STORAGE_KEYS.LOCAL_EVENTS);
-        dispatch({ type: 'SET_EVENTS', payload: cached ?? SEED_EVENTS });
-        setSyncStatus(SyncStatus.Offline);
+        if (!cancelled) {
+          const cached = await getItem<EventItem[]>(STORAGE_KEYS.LOCAL_EVENTS);
+          dispatch({ type: 'SET_EVENTS', payload: cached ?? SEED_EVENTS });
+          setSyncStatus(SyncStatus.Offline);
+        }
       }
 
-      const joined = await getItem<string[]>(STORAGE_KEYS.JOINED_IDS);
-      if (joined) dispatch({ type: 'SET_JOINED_IDS', payload: joined });
-
-      setIsLoading(false);
+      if (!cancelled) {
+        const joined = await getItem<string[]>(STORAGE_KEYS.JOINED_IDS);
+        if (joined) dispatch({ type: 'SET_JOINED_IDS', payload: joined });
+        setIsLoading(false);
+      }
     }
+
     load();
+    return () => { cancelled = true; };
   }, [setSyncStatus]);
+
+  // ── Persist events whenever they change (after initial load) ──────────────
+  useEffect(() => {
+    if (!isLoading) {
+      setItem(STORAGE_KEYS.LOCAL_EVENTS, state.events);
+    }
+  }, [state.events, isLoading]);
+
+  // ── Persist joinedIds whenever they change (after initial load) ───────────
+  useEffect(() => {
+    if (!isLoading) {
+      setItem(STORAGE_KEYS.JOINED_IDS, state.joinedIds);
+    }
+  }, [state.joinedIds, isLoading]);
+
+  // ── Actions ───────────────────────────────────────────────────────────────
+  // No state values in dependency arrays — persistence is handled by effects above.
 
   const createEvent = useCallback(async (event: EventItem) => {
     dispatch({ type: 'ADD_EVENT', payload: event });
-
     try {
       await svcCreate(event);
-      const updatedEvents = [event, ...state.events];
-      await setItem(STORAGE_KEYS.LOCAL_EVENTS, updatedEvents);
     } catch {
-      // optimistic update stays; sync will retry on next load
+      // Optimistic update stays in memory; will sync from remote on next load.
     }
-  }, [state.events]);
+  }, []);
 
   const joinEvent = useCallback(async (eventId: string) => {
     if (!user) return;
     dispatch({ type: 'JOIN_EVENT', eventId, userId: user.id });
-
-    const newJoined = [...state.joinedIds, eventId];
-    await setItem(STORAGE_KEYS.JOINED_IDS, newJoined);
-
     try {
       await svcJoin(eventId, user.id);
     } catch {
-      // optimistic update stays
+      // Optimistic update stays; user is visually joined even if network fails.
     }
-  }, [user, state.joinedIds]);
+  }, [user]);
 
   const leaveEvent = useCallback(async (eventId: string) => {
     if (!user) return;
     dispatch({ type: 'LEAVE_EVENT', eventId, userId: user.id });
-
-    const newJoined = state.joinedIds.filter((id) => id !== eventId);
-    await setItem(STORAGE_KEYS.JOINED_IDS, newJoined);
-  }, [user, state.joinedIds]);
+    // No remote call yet — extend here when the API supports leave.
+  }, [user]);
 
   return (
     <EventsContext.Provider value={{ ...state, isLoading, createEvent, joinEvent, leaveEvent }}>

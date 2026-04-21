@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { UCLA_BLUE } from '../../constants/Colors';
-import { FONT_SIZE } from '../../constants/Layout';
 
 interface AvatarProps {
   displayName: string;
@@ -10,17 +9,20 @@ interface AvatarProps {
 }
 
 export function Avatar({ displayName, pfpUrl, size = 36 }: AvatarProps) {
+  const [imgError, setImgError] = useState(false);
+
   const initials = displayName
     .split(' ')
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
 
-  if (pfpUrl) {
+  if (pfpUrl && !imgError) {
     return (
       <Image
         source={{ uri: pfpUrl }}
         style={[styles.image, { width: size, height: size, borderRadius: size / 2 }]}
+        onError={() => setImgError(true)}
       />
     );
   }

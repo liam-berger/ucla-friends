@@ -6,20 +6,31 @@ import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
 import { useColorScheme } from '../useColorScheme';
 
 interface MessageInputProps {
-  onSend: (text: string) => void;
+  onSend: (text: string) => Promise<void> | void;
 }
 
 export function MessageInput({ onSend }: MessageInputProps) {
   const scheme = useColorScheme() ?? 'light';
   const colors = Colors[scheme];
   const [text, setText] = useState('');
+  const [isSending, setIsSending] = useState(false);
 
-  function handleSend() {
+  async function handleSend() {
     const trimmed = text.trim();
-    if (!trimmed) return;
-    onSend(trimmed);
+    // Guard: no empty sends, no concurrent sends
+    if (!trimmed || isSending) return;
+
+    setIsSending(true);
+    // Clear immediately so the input feels responsive
     setText('');
+    try {
+      await onSend(trimmed);
+    } finally {
+      setIsSending(false);
+    }
   }
+
+  const canSend = text.trim().length > 0 && !isSending;
 
   return (
     <View style={[styles.container, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
@@ -33,16 +44,19 @@ export function MessageInput({ onSend }: MessageInputProps) {
         maxLength={500}
         returnKeyType="send"
         onSubmitEditing={handleSend}
-        blurOnSubmit
+        submitBehavior="blurAndSubmit"
+        editable={!isSending}
       />
       <Pressable
         onPress={handleSend}
-        disabled={!text.trim()}
+        disabled={!canSend}
         style={({ pressed }) => [
           styles.sendButton,
-          { backgroundColor: text.trim() ? UCLA_BLUE : colors.border },
-          pressed && { opacity: 0.8 },
+          { backgroundColor: canSend ? UCLA_BLUE : colors.border },
+          pressed && canSend && { opacity: 0.8 },
         ]}
+        accessibilityLabel="Send message"
+        accessibilityRole="button"
       >
         <FontAwesome name="send" size={16} color="#fff" />
       </Pressable>

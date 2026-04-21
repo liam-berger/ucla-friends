@@ -3,8 +3,9 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import * as ImagePicker from 'expo-image-picker';
 import { AppTextInput } from '../ui/AppTextInput';
 import { Button } from '../ui/Button';
-import { UCLA_BLUE } from '../../constants/Colors';
+import Colors, { UCLA_BLUE } from '../../constants/Colors';
 import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
+import { useColorScheme } from '../useColorScheme';
 
 const YEAR_OPTIONS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Grad', 'Staff', 'Other'];
 
@@ -14,6 +15,9 @@ interface ProfileSetupFormProps {
 }
 
 export function ProfileSetupForm({ onSubmit, loading = false }: ProfileSetupFormProps) {
+  const scheme = useColorScheme() ?? 'light';
+  const colors = Colors[scheme];
+
   const [displayName, setDisplayName] = useState('');
   const [year, setYear] = useState('');
   const [bio, setBio] = useState('');
@@ -44,8 +48,8 @@ export function ProfileSetupForm({ onSubmit, loading = false }: ProfileSetupForm
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>Set up your profile</Text>
-      <Text style={styles.subtitle}>How other Bruins will see you.</Text>
+      <Text style={[styles.title, { color: colors.text }]}>Set up your profile</Text>
+      <Text style={[styles.subtitle, { color: colors.muted }]}>How other Bruins will see you.</Text>
 
       {/* Avatar picker */}
       <View style={styles.avatarSection}>
@@ -87,16 +91,24 @@ export function ProfileSetupForm({ onSubmit, loading = false }: ProfileSetupForm
         />
 
         <View style={styles.yearSection}>
-          <Text style={styles.yearLabel}>Year / Affiliation *</Text>
+          <Text style={[styles.yearLabel, { color: colors.text }]}>Year / Affiliation *</Text>
           {errors.year ? <Text style={styles.yearError}>{errors.year}</Text> : null}
           <View style={styles.yearChips}>
             {YEAR_OPTIONS.map((opt) => (
               <Pressable
                 key={opt}
                 onPress={() => { setYear(opt); setErrors((p) => ({ ...p, year: '' })); }}
-                style={[styles.chip, year === opt && styles.chipActive]}
+                style={[
+                  styles.chip,
+                  { borderColor: colors.border },
+                  year === opt && { borderColor: UCLA_BLUE, backgroundColor: UCLA_BLUE + '15' },
+                ]}
               >
-                <Text style={[styles.chipLabel, year === opt && styles.chipLabelActive]}>
+                <Text style={[
+                  styles.chipLabel,
+                  { color: colors.textSecondary },
+                  year === opt && { color: UCLA_BLUE, fontWeight: '600' },
+                ]}>
                   {opt}
                 </Text>
               </Pressable>
@@ -119,11 +131,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: FONT_SIZE.xxl,
     fontWeight: '700',
-    color: '#1C1C1E',
   },
   subtitle: {
     fontSize: FONT_SIZE.md,
-    color: '#8E8E93',
     marginTop: -SPACING.sm,
   },
   avatarSection: {
@@ -177,7 +187,6 @@ const styles = StyleSheet.create({
   yearLabel: {
     fontSize: FONT_SIZE.sm,
     fontWeight: '600',
-    color: '#1C1C1E',
   },
   yearError: {
     fontSize: FONT_SIZE.xs,
@@ -190,21 +199,11 @@ const styles = StyleSheet.create({
   },
   chip: {
     borderWidth: 1.5,
-    borderColor: '#C6C6C8',
     borderRadius: BORDER_RADIUS.full,
     paddingVertical: SPACING.xs + 2,
     paddingHorizontal: SPACING.md,
   },
-  chipActive: {
-    borderColor: UCLA_BLUE,
-    backgroundColor: UCLA_BLUE + '15',
-  },
   chipLabel: {
     fontSize: FONT_SIZE.sm,
-    color: '#6E6E73',
-  },
-  chipLabelActive: {
-    color: UCLA_BLUE,
-    fontWeight: '600',
   },
 });

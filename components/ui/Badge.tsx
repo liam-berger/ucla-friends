@@ -10,10 +10,10 @@ interface BadgeProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function Badge({ label, color = UCLA_BLUE, textColor = '#fff', style }: BadgeProps) {
+export function Badge({ label, color = UCLA_BLUE, textColor, style }: BadgeProps) {
   return (
     <View style={[styles.badge, { backgroundColor: color + '22' }, style]}>
-      <Text style={[styles.label, { color }]}>{label}</Text>
+      <Text style={[styles.label, { color: textColor ?? color }]}>{label}</Text>
     </View>
   );
 }

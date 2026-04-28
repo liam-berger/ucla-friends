@@ -50,7 +50,7 @@ export default function EmailGateScreen() {
       if (existingProfile) {
         await completeOnboarding(existingProfile);
         setUser(existingProfile);
-        // AppContext user change triggers Stack remount → straight to tabs
+        router.replace('/(tabs)' as any);
         return;
       }
 

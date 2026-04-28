@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useColorScheme } from '../useColorScheme';
 import { ChatMessage } from '../../types/models';
 import { Avatar } from '../ui/Avatar';
 import Colors, { UCLA_BLUE, UCLA_BLUE_LIGHT } from '../../constants/Colors';

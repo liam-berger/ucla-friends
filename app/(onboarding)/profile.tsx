@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { ProfileSetupForm } from '../../components/onboarding/ProfileSetupForm';
@@ -17,6 +17,7 @@ export default function ProfileSetupScreen() {
 
   const { setUser } = useApp();
   const { completeOnboarding } = useOnboarding();
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function handleProfile(displayName: string, year: string, bio: string, pfpUri?: string) {
@@ -34,7 +35,9 @@ export default function ProfileSetupScreen() {
       // Best-effort sync to Supabase so the profile is available on next login
       upsertProfile(profile).catch(() => {});
       setUser(profile);
-      // AppContext user change triggers Stack remount in _layout.tsx
+      // On native the Stack key change handles navigation, but on web
+      // the browser URL stays at /(onboarding)/profile — explicit replace needed.
+      router.replace('/(tabs)' as any);
     } catch {
       Alert.alert('Error', 'Failed to save your profile. Please try again.');
     } finally {
@@ -43,7 +46,7 @@ export default function ProfileSetupScreen() {
   }
 
   return (
-    <ScreenWrapper scroll>
+    <ScreenWrapper>
       <ProfileSetupForm onSubmit={handleProfile} loading={loading} />
     </ScreenWrapper>
   );

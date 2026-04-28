@@ -39,7 +39,7 @@ export function Button({
 
   async function handlePress() {
     if (isDisabled) return;
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    try { await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
     onPress();
   }
 

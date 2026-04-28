@@ -215,8 +215,10 @@ const styles = StyleSheet.create({
   eyeButton: {
     position: 'absolute',
     right: SPACING.md,
-    // Sits inside the input row: label height ~18 + gap 4 + (minHeight 46 / 2) - icon/2 = ~39
-    bottom: 15,
+    // Anchor from top so the icon stays centred on the input even when
+    // an error message adds height below it.
+    // label ~18 + gap 4 + (inputMinHeight 46 / 2) - (pressable ~24 / 2) ≈ 33
+    top: 33,
     padding: 4,
   },
   hint: {

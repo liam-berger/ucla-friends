@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { EventCategory } from '../../types/enums';
 import { CATEGORY_COLORS } from './categoryColors';
 import { UCLA_BLUE } from '../../constants/Colors';
@@ -77,6 +77,7 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.full,
     paddingVertical: SPACING.xs,
     paddingHorizontal: SPACING.md,
+    ...(Platform.OS === 'web' ? { cursor: 'pointer' as any, userSelect: 'none' as any } : {}),
   },
   chipLabel: {
     fontSize: FONT_SIZE.sm,

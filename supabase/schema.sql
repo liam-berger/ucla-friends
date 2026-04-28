@@ -48,7 +48,6 @@ create table if not exists moderation_entries (
   target_type text,
   target_id text,
   target_label text,
-  rating integer,
   report_reason text,
   submitted_by text,
   created_at timestamptz default now()

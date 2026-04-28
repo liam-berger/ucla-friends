@@ -5,33 +5,47 @@ import { supabase } from './supabase';
 export async function fetchEvents(): Promise<EventItem[]> {
   if (!supabase) return SEED_EVENTS;
 
-  const { data, error } = await supabase
-    .from('events')
-    .select('*')
-    .order('starts_at', { ascending: true });
+  try {
+    const { data, error } = await supabase
+      .from('events')
+      .select('*')
+      .order('starts_at', { ascending: true });
 
-  if (error || !data) return SEED_EVENTS;
+    if (error || !data) return SEED_EVENTS;
 
-  return data.map(rowToEvent);
+    return data.map(rowToEvent);
+  } catch {
+    // Network failure — fall back to seed data
+    return SEED_EVENTS;
+  }
 }
 
 export async function createEvent(event: EventItem): Promise<EventItem> {
   if (!supabase) return event;
 
-  const { data, error } = await supabase
-    .from('events')
-    .insert(eventToRow(event))
-    .select()
-    .single();
+  try {
+    const { data, error } = await supabase
+      .from('events')
+      .insert(eventToRow(event))
+      .select()
+      .single();
 
-  if (error || !data) return event;
-  return rowToEvent(data);
+    if (error || !data) return event;
+    return rowToEvent(data);
+  } catch {
+    // Network failure — return optimistic event; it stays in local state
+    return event;
+  }
 }
 
 export async function joinEvent(eventId: string, userId: string): Promise<void> {
   if (!supabase) return;
 
-  await supabase.from('event_attendees').upsert({ event_id: eventId, user_id: userId });
+  try {
+    await supabase.from('event_attendees').upsert({ event_id: eventId, user_id: userId });
+  } catch {
+    // Network failure — optimistic update stays in local state
+  }
 }
 
 // ─── Mapping helpers ─────────────────────────────────────────────────────────

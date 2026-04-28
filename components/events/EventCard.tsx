@@ -1,8 +1,7 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { Pressable } from 'react-native';
 import { EventItem } from '../../types/models';
 import { Badge } from '../ui/Badge';
 import { CATEGORY_COLORS } from './categoryColors';
@@ -40,7 +39,11 @@ export function EventCard({ event, isJoined }: EventCardProps) {
         onPressIn={onPressIn}
         onPressOut={onPressOut}
       >
-        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+        <View style={[
+          styles.card,
+          { backgroundColor: colors.surface },
+          scheme === 'dark' && { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+        ]}>
           <View style={styles.topRow}>
             <Badge label={event.category} color={CATEGORY_COLORS[event.category]} />
             {isJoined && <Badge label="Joined" color="#2e7d32" />}
@@ -89,6 +92,7 @@ const styles = StyleSheet.create({
   pressable: {
     marginHorizontal: SPACING.md,
     marginVertical: SPACING.xs,
+    ...(Platform.OS === 'web' ? { cursor: 'pointer' as any } : {}),
   },
   card: {
     borderRadius: BORDER_RADIUS.md,

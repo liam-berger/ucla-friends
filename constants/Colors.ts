@@ -34,8 +34,8 @@ const dark = {
   surface: '#1C1C1E',
   surfaceVariant: '#2C2C2E',
   // Text
-  text: '#FFFFFF',
-  textSecondary: '#EBEBF5CC',
+  text: '#F5F5F7',
+  textSecondary: '#A1A1A6',
   muted: '#8E8E93',
   // Borders
   border: '#38383A',

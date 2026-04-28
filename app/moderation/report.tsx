@@ -35,9 +35,10 @@ export default function ReportScreen() {
 
     try {
       await submitReport(entry);
-      Alert.alert('Report submitted', 'Thanks for helping keep the community safe.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
+      // Navigate back first, then show confirmation.
+      // On web, Alert.alert button callbacks can be unreliable.
+      router.back();
+      Alert.alert('Report submitted', 'Thanks for helping keep the community safe.');
     } catch {
       Alert.alert('Error', 'Failed to submit report. Please try again.');
     } finally {

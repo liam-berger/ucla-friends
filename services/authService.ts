@@ -12,7 +12,14 @@ export type AuthResult =
  */
 function mapAuthError(message: string): string {
   const lower = message.toLowerCase();
-  if (lower.includes('network') || lower.includes('fetch') || lower.includes('failed to fetch')) {
+  if (
+    lower.includes('network') ||
+    lower.includes('fetch') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('timeout') ||
+    lower.includes('aborted') ||
+    lower.includes('econnrefused')
+  ) {
     return 'No internet connection. Please check your network and try again.';
   }
   if (
@@ -26,8 +33,8 @@ function mapAuthError(message: string): string {
   if (lower.includes('already registered') || lower.includes('user already exists')) {
     return 'An account with this email already exists. Try logging in instead.';
   }
-  if (lower.includes('rate') || lower.includes('too many')) {
-    return 'Too many attempts. Please wait a moment and try again.';
+  if (lower.includes('rate') || lower.includes('too many') || lower.includes('overload') || lower.includes('503')) {
+    return 'The server is busy. Please wait a moment and try again.';
   }
   if (lower.includes('password') && lower.includes('least')) {
     return 'Password must be at least 8 characters.';

@@ -7,7 +7,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { AppTextInput } from '../../components/ui/AppTextInput';
 import { Button } from '../../components/ui/Button';
@@ -22,7 +21,25 @@ import { generateId } from '../../utils/id';
 import Colors from '../../constants/Colors';
 import { BORDER_RADIUS, FONT_SIZE, SPACING } from '../../constants/Layout';
 
+// Only import DateTimePicker on native — it does not support web.
+let DateTimePicker: any = null;
+if (Platform.OS !== 'web') {
+  DateTimePicker = require('@react-native-community/datetimepicker').default;
+}
+
+const isWeb = Platform.OS === 'web';
 const CATEGORIES = Object.values(EventCategory);
+
+function toDateInputValue(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function toTimeInputValue(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
 
 export default function CreateEventScreen() {
   const router = useRouter();
@@ -48,13 +65,13 @@ export default function CreateEventScreen() {
     if (!location.trim()) e.location = 'Location is required.';
     if (!category) e.category = 'Please pick a category.';
     const size = parseInt(maxSize, 10);
-    if (isNaN(size) || size < 2 || size > 500) e.maxSize = 'Must be a whole number between 2 and 500.';
-    if (date.getTime() <= Date.now()) e.date = 'Event must be scheduled in the future.';
+    if (isNaN(size) || size < 2 || size > 500 || !Number.isInteger(size))
+      e.maxSize = 'Must be a whole number between 2 and 500.';
+    if (date.getTime() <= Date.now()) e.date = 'Event must be in the future.';
     return e;
   }
 
   function handleMaxSizeChange(text: string) {
-    // Only allow digits
     const digitsOnly = text.replace(/[^0-9]/g, '');
     setMaxSize(digitsOnly);
     setErrors((p) => ({ ...p, maxSize: '' }));
@@ -89,6 +106,50 @@ export default function CreateEventScreen() {
     }
   }
 
+  function handleWebDateChange(value: string) {
+    const d = new Date(value + 'T00:00:00');
+    if (!isNaN(d.getTime())) {
+      d.setHours(date.getHours(), date.getMinutes());
+      setDate(d);
+      setErrors((p) => ({ ...p, date: '' }));
+    }
+  }
+
+  function handleWebTimeChange(value: string) {
+    const [h, m] = value.split(':').map(Number);
+    if (!isNaN(h) && !isNaN(m)) {
+      const updated = new Date(date);
+      updated.setHours(h, m, 0, 0);
+      setDate(updated);
+    }
+  }
+
+  function renderWebInput(
+    type: 'date' | 'time',
+    value: string,
+    onChange: (v: string) => void,
+    min?: string,
+  ) {
+    return React.createElement('input', {
+      type,
+      value,
+      min,
+      onChange: (e: any) => onChange(e.target.value),
+      style: {
+        fontSize: 15,
+        color: isDark ? '#FFFFFF' : '#1C1C1E',
+        backgroundColor: 'transparent',
+        border: 'none',
+        outline: 'none',
+        width: '100%',
+        fontFamily: 'System, -apple-system, BlinkMacSystemFont, sans-serif',
+        padding: 0,
+        margin: 0,
+        colorScheme: isDark ? 'dark' : 'light',
+      },
+    });
+  }
+
   return (
     <ScreenWrapper scroll>
       <View style={styles.container}>
@@ -113,85 +174,91 @@ export default function CreateEventScreen() {
         {/* Date */}
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.text }]}>Date *</Text>
-          <Pressable
-            onPress={() => { setShowDatePicker(true); setShowTimePicker(false); setErrors((p) => ({ ...p, date: '' })); }}
-            style={[styles.pickerButton, { borderColor: errors.date ? '#d32f2f' : colors.border, backgroundColor: colors.inputBackground }]}
-          >
-            <Text style={{ color: colors.text }}>
-              {date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-            </Text>
-          </Pressable>
-          {errors.date ? <Text style={styles.error}>{errors.date}</Text> : null}
-          {showDatePicker && (
-            <View style={[styles.pickerContainer, { backgroundColor: colors.surface }]}>
-              <DateTimePicker
-                value={date}
-                mode="date"
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                minimumDate={new Date()}
-                textColor={colors.text}
-                onChange={(_, d) => {
-                  if (Platform.OS === 'android') setShowDatePicker(false);
-                  if (d) {
-                    // Preserve the existing time while updating the date
-                    const updated = new Date(d);
-                    updated.setHours(date.getHours(), date.getMinutes());
-                    setDate(updated);
-                    setErrors((p) => ({ ...p, date: '' }));
-                  }
-                }}
-              />
-              {Platform.OS === 'ios' && (
-                <Pressable
-                  onPress={() => setShowDatePicker(false)}
-                  style={[styles.doneButton, { borderTopColor: colors.border }]}
-                >
-                  <Text style={[styles.doneText, { color: colors.primary }]}>Done</Text>
-                </Pressable>
-              )}
+          {isWeb ? (
+            <View style={[styles.pickerButton, { borderColor: errors.date ? '#d32f2f' : colors.border, backgroundColor: colors.inputBackground }]}>
+              {renderWebInput('date', toDateInputValue(date), handleWebDateChange, toDateInputValue(new Date()))}
             </View>
+          ) : (
+            <>
+              <Pressable
+                onPress={() => { setShowDatePicker(true); setShowTimePicker(false); setErrors((p) => ({ ...p, date: '' })); }}
+                style={[styles.pickerButton, { borderColor: errors.date ? '#d32f2f' : colors.border, backgroundColor: colors.inputBackground }]}
+              >
+                <Text style={{ color: colors.text }}>
+                  {date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+                </Text>
+              </Pressable>
+              {showDatePicker && DateTimePicker && (
+                <View style={[styles.pickerContainer, { backgroundColor: colors.surface }]}>
+                  <DateTimePicker
+                    value={date}
+                    mode="date"
+                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                    minimumDate={new Date()}
+                    textColor={colors.text}
+                    onChange={(_: any, d: Date | undefined) => {
+                      if (Platform.OS === 'android') setShowDatePicker(false);
+                      if (d) {
+                        const updated = new Date(d);
+                        updated.setHours(date.getHours(), date.getMinutes());
+                        setDate(updated);
+                        setErrors((p) => ({ ...p, date: '' }));
+                      }
+                    }}
+                  />
+                  {Platform.OS === 'ios' && (
+                    <Pressable onPress={() => setShowDatePicker(false)} style={[styles.doneButton, { borderTopColor: colors.border }]}>
+                      <Text style={[styles.doneText, { color: colors.primary }]}>Done</Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
+            </>
           )}
+          {errors.date ? <Text style={styles.error}>{errors.date}</Text> : null}
         </View>
 
         {/* Time */}
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.text }]}>Time *</Text>
-          <Pressable
-            onPress={() => { setShowTimePicker(true); setShowDatePicker(false); }}
-            style={[styles.pickerButton, { borderColor: colors.border, backgroundColor: colors.inputBackground }]}
-          >
-            <Text style={{ color: colors.text }}>
-              {date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-            </Text>
-          </Pressable>
-          {showTimePicker && (
-            <View style={[styles.pickerContainer, { backgroundColor: colors.surface }]}>
-              <DateTimePicker
-                value={date}
-                mode="time"
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                textColor={colors.text}
-                onChange={(_, d) => {
-                  if (Platform.OS === 'android') setShowTimePicker(false);
-                  if (d) {
-                    // Preserve the user-selected date; only update hours/minutes.
-                    // On Android, `d` is a new Date whose date portion defaults to
-                    // today, so we must merge time into the existing date value.
-                    const updated = new Date(date);
-                    updated.setHours(d.getHours(), d.getMinutes(), 0, 0);
-                    setDate(updated);
-                  }
-                }}
-              />
-              {Platform.OS === 'ios' && (
-                <Pressable
-                  onPress={() => setShowTimePicker(false)}
-                  style={[styles.doneButton, { borderTopColor: colors.border }]}
-                >
-                  <Text style={[styles.doneText, { color: colors.primary }]}>Done</Text>
-                </Pressable>
-              )}
+          {isWeb ? (
+            <View style={[styles.pickerButton, { borderColor: colors.border, backgroundColor: colors.inputBackground }]}>
+              {renderWebInput('time', toTimeInputValue(date), handleWebTimeChange)}
             </View>
+          ) : (
+            <>
+              <Pressable
+                onPress={() => { setShowTimePicker(true); setShowDatePicker(false); }}
+                style={[styles.pickerButton, { borderColor: colors.border, backgroundColor: colors.inputBackground }]}
+              >
+                <Text style={{ color: colors.text }}>
+                  {date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                </Text>
+              </Pressable>
+              {showTimePicker && DateTimePicker && (
+                <View style={[styles.pickerContainer, { backgroundColor: colors.surface }]}>
+                  <DateTimePicker
+                    value={date}
+                    mode="time"
+                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                    textColor={colors.text}
+                    onChange={(_: any, d: Date | undefined) => {
+                      if (Platform.OS === 'android') setShowTimePicker(false);
+                      if (d) {
+                        const updated = new Date(date);
+                        updated.setHours(d.getHours(), d.getMinutes(), 0, 0);
+                        setDate(updated);
+                      }
+                    }}
+                  />
+                  {Platform.OS === 'ios' && (
+                    <Pressable onPress={() => setShowTimePicker(false)} style={[styles.doneButton, { borderTopColor: colors.border }]}>
+                      <Text style={[styles.doneText, { color: colors.primary }]}>Done</Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
+            </>
           )}
         </View>
 
@@ -264,7 +331,7 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.md,
     paddingVertical: SPACING.sm + 2,
     paddingHorizontal: SPACING.md,
-    minHeight: 44,
+    minHeight: 46,
     justifyContent: 'center',
   },
   pickerContainer: {

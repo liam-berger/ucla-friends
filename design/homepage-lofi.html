@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Friends - Home Lo-Fi</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --surface: #ffffff;
+      --text: #111827;
+      --muted: #4b5563;
+      --primary: #0b4f6c;
+      --secondary: #1f7a8c;
+      --accent: #f59e0b;
+      --line: #d1d5db;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 20% 0%, #fff7e8 0%, var(--bg) 45%);
+      font-family: "Avenir Next", "Helvetica Neue", sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .phone {
+      width: 393px;
+      max-width: 100%;
+      min-height: 852px;
+      background: var(--bg);
+      border: 1px solid #c7cdd3;
+      border-radius: 26px;
+      padding: 20px 16px 88px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .title { font-size: 32px; font-weight: 700; margin: 0; color: var(--primary); }
+    .subtitle { margin: 4px 0 10px; color: var(--muted); font-size: 14px; }
+
+    .banner {
+      background: #fff8e8;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .banner h2 { margin: 0 0 2px; font-size: 18px; color: #78350f; }
+    .banner p { margin: 0; font-size: 13px; color: #92400e; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid #e5e7eb;
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .meta { color: var(--muted); font-size: 12px; margin: 0 0 4px; }
+    .location { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+    .desc { margin: 0 0 6px; font-size: 13px; color: #374151; }
+
+    .section { margin: 12px 0 8px; font-size: 20px; font-weight: 600; }
+
+    .button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: default;
+      width: 100%;
+      text-align: center;
+      display: inline-block;
+    }
+
+    .button.primary { background: var(--primary); color: #fff; }
+    .button.secondary { background: #dbeafe; color: #1e40af; }
+    .button.disabled { background: #e5e7eb; color: #6b7280; }
+
+    .tabbar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #fff;
+      border-top: 1px solid var(--line);
+      height: 64px;
+    }
+
+    .tab {
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .tab.active { color: var(--primary); }
+  </style>
+</head>
+<body>
+  <main class="phone">
+    <h1 class="title">Friends</h1>
+    <p class="subtitle">Meet Bruins through shared plans.</p>
+
+    <section class="banner">
+      <h2>Hi, Maya</h2>
+      <p>2nd Year | Joined events: 3</p>
+    </section>
+
+    <section class="chips" aria-label="Event filters">
+      <span class="chip active">All</span>
+      <span class="chip">Dorms</span>
+      <span class="chip">Classes</span>
+      <span class="chip">Parties</span>
+      <span class="chip">Outdoors</span>
+    </section>
+
+    <section class="card">
+      <h3>Create Event</h3>
+      <p class="desc">Post plans from “Dinner in 1 hour” to weekend trips.</p>
+      <span class="button primary">Post Event</span>
+    </section>
+
+    <h2 class="section">Discover Events</h2>
+
+    <article class="card">
+      <h3>Dinner at B-Plate</h3>
+      <p class="meta">Dorms - Today, 6:30 PM</p>
+      <p class="location">B-Plate, Sunset Village</p>
+      <p class="desc">Quick dinner run in one hour. Open to new people.</p>
+      <p class="meta">Host: Maya | 2/6</p>
+      <span class="button primary">Join Event</span>
+    </article>
+
+    <article class="card">
+      <h3>Math 33A Study Sprint</h3>
+      <p class="meta">Classes - Today, 7:30 PM</p>
+      <p class="location">Powell Library</p>
+      <p class="desc">Final prep + practice set in Powell.</p>
+      <p class="meta">Host: Arjun | 4/8</p>
+      <span class="button secondary">Joined</span>
+    </article>
+
+    <article class="card">
+      <h3>Sunrise Hike at Temescal</h3>
+      <p class="meta">Outdoors - Saturday, 5:45 AM</p>
+      <p class="location">Meet at De Neve Turnaround</p>
+      <p class="desc">Carpool leaves early. Bring water and snacks.</p>
+      <p class="meta">Host: Nina | 10/10</p>
+      <span class="button disabled">Full</span>
+    </article>
+
+    <nav class="tabbar" aria-label="Bottom navigation">
+      <div class="tab active">Events</div>
+      <div class="tab">Messages</div>
+      <div class="tab">Safety</div>
+    </nav>
+  </main>
+</body>
+</html>

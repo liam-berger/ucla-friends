@@ -1,0 +1,39 @@
+{
+  "project": "Friends UCLA MVP",
+  "page": "Mobile MVP",
+  "frame": {
+    "name": "Friends - Home v1",
+    "width": 393,
+    "height": 852,
+    "background": "#F4F1EA",
+    "padding": { "top": 20, "right": 16, "bottom": 16, "left": 16 },
+    "gap": 12
+  },
+  "tokens": {
+    "colors": {
+      "primary": "#0B4F6C",
+      "secondary": "#1F7A8C",
+      "accent": "#F59E0B",
+      "surface": "#FFFFFF",
+      "textPrimary": "#111827",
+      "textSecondary": "#4B5563",
+      "bg": "#F4F1EA"
+    },
+    "radii": { "card": 12, "pill": 999, "button": 10 },
+    "type": {
+      "title": { "size": 32, "weight": 700 },
+      "section": { "size": 20, "weight": 600 },
+      "cardTitle": { "size": 16, "weight": 600 },
+      "body": { "size": 14, "weight": 400 },
+      "meta": { "size": 12, "weight": 400 }
+    }
+  },
+  "sections": [
+    "Header",
+    "WelcomeBanner",
+    "FilterChips",
+    "CreateEventCard",
+    "DiscoverFeed",
+    "BottomTabBar"
+  ]
+}

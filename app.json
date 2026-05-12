@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Friends",
+    "slug": "friends-ucla-mvp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "friendsucla",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.vedvyas.friendsucla"
+    },
+    "android": {
+      "package": "com.vedvyas.friendsucla"
+    },
+    "web": {},
+    "plugins": [
+      "expo-notifications"
+    ]
+  }
+}

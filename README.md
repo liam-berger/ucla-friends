@@ -1,0 +1,101 @@
+# Friends UCLA MVP
+
+Mobile-first MVP for a UCLA social event planner.
+
+## Implemented (P0 + P1 + Backend + Phase 3 hardening)
+
+- Real UCLA email auth with persisted Supabase sessions
+- Student profile setup linked to auth user IDs
+- Event ownership and attendance now use auth-backed user IDs under the hood
+- Event creation (time, location, category, capacity)
+- Discovery feed with category filtering
+- Join event flow with capacity checks
+- Event group chat is now gated to joined attendees
+- Live event, message, and moderation updates via Supabase Realtime
+- User/event report flow with standardized reasons and moderator notes
+- Supabase Storage-backed profile, event, and message photos
+- Profile About sections with static trust ratings
+- Chat reactions, replies, photo attachments, and in-app message notices
+- Explore sorting and category filtering
+- Saved events and a personal `Your Events` beta hub
+- Optional Expo push notification registration for EAS development builds
+- First-party beta analytics events in Supabase
+- Host-only event edit/delete controls
+- Auth-backed RLS policies for profiles, events, messages, moderation, and image buckets
+- Supabase persistence for profiles, events, messages, and moderation records
+- Local data fallback when sync fails, with clear auth/setup error states
+
+## Quick start
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Copy env template and set keys:
+
+```bash
+cp .env.example .env
+```
+
+Set:
+
+- `EXPO_PUBLIC_SUPABASE_URL`
+- `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+
+3. In Supabase dashboard, enable Email auth.
+
+Use UCLA-only addresses in the app:
+
+- `@ucla.edu`
+- `@g.ucla.edu`
+
+If email confirmation is enabled in Supabase Auth, new accounts will need to confirm their email before signing in.
+
+4. In Supabase SQL editor, run:
+
+- [supabase/schema.sql](/Users/vedvyas/Desktop/ACMW/supabase/schema.sql)
+
+This updates the `profiles` table to use auth user IDs as the stable key.
+It also adds auth-backed event host/attendee identity fields and message sender IDs.
+It creates the `profile-images`, `event-images`, and `message-images` Storage buckets.
+It replaces open MVP RLS with auth-backed policies for beta testing.
+It also publishes `events`, `messages`, and `moderation_entries` to Supabase Realtime.
+It adds Phase 5 beta tables for push tokens, saved events, analytics, and notification delivery records.
+
+Optional: to let your account see the full internal moderation queue, mark yourself as a moderator after your profile exists:
+
+```sql
+update profiles
+set is_moderator = true
+where id = '<your-auth-user-id>';
+```
+
+5. Run app:
+
+```bash
+npm run start
+```
+
+Then use Expo Go (iOS/Android) or open web preview.
+
+For push notification testing on iPhone, use the EAS development build flow in [docs/beta-testing-runbook.md](/Users/vedvyas/Desktop/ACMW/docs/beta-testing-runbook.md). Expo Go remains useful for non-push checks.
+
+## Notes
+
+- App shows current sync mode in UI: `live`, `connected`, or `offline fallback`.
+- Auth sessions are persisted with AsyncStorage.
+- Normal users can only read their own submitted reports; moderator accounts can review the full queue.
+
+## Tech
+
+- Expo + React Native + TypeScript
+- Supabase Auth via `@supabase/supabase-js`
+- Supabase REST API via `fetch`
+
+## Next build steps
+
+- Test the EAS development build on two physical iPhones
+- Moderator status/actions and report resolution workflow
+- Waitlist and public/private event settings (P2)

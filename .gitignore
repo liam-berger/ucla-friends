@@ -1,0 +1,13 @@
+node_modules
+.expo
+.expo-shared
+.expo-export-test
+.expo-export-web-test
+dist
+.test-dist
+outputs
+builderbook-src
+npm-debug.*
+*.log
+.DS_Store
+.env

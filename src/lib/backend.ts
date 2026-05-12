@@ -69,6 +69,10 @@ type SavedEventRow = {
   event_id: string;
 };
 
+type BlockedUserRow = {
+  blocked_id: string;
+};
+
 function tableUrl(path: string): string {
   return `${supabaseUrl}/rest/v1/${path}`;
 }
@@ -205,6 +209,37 @@ export async function removeSavedEventForUser(userId: string, eventId: string): 
     }
   );
   await parseResponse<unknown>(response, "Unsave event");
+}
+
+export async function loadBlockedUserIds(userId: string): Promise<string[]> {
+  const response = await fetch(
+    tableUrl(`blocked_users?blocker_id=eq.${encodeURIComponent(userId)}&select=blocked_id&order=created_at.desc`),
+    {
+      headers: baseHeaders()
+    }
+  );
+  const rows = await parseResponse<BlockedUserRow[]>(response, "Load blocked users");
+  return rows.map((row) => row.blocked_id);
+}
+
+export async function blockUser(blockerId: string, blockedId: string): Promise<void> {
+  const response = await fetch(tableUrl("blocked_users?on_conflict=blocker_id,blocked_id"), {
+    method: "POST",
+    headers: baseHeaders({ Prefer: "resolution=merge-duplicates,return=minimal" }),
+    body: JSON.stringify({
+      blocker_id: blockerId,
+      blocked_id: blockedId
+    })
+  });
+  await parseResponse<unknown>(response, "Block user");
+}
+
+export async function deleteAccount(): Promise<void> {
+  const response = await fetch(functionUrl("delete-account"), {
+    method: "POST",
+    headers: baseHeaders()
+  });
+  await parseResponse<unknown>(response, "Delete account");
 }
 
 export async function loadProfile(profileId: string): Promise<UserProfile | null> {

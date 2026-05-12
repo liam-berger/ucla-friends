@@ -13,6 +13,7 @@ Mobile-first MVP for a UCLA social event planner.
 - Event group chat is now gated to joined attendees
 - Live event, message, and moderation updates via Supabase Realtime
 - User/event report flow with standardized reasons and moderator notes
+- User blocking and in-app account deletion for App Store UGC/account lifecycle requirements
 - Supabase Storage-backed profile, event, and message photos
 - Profile About sections with static trust ratings
 - Chat reactions, replies, photo attachments, and in-app message notices
@@ -63,6 +64,14 @@ It creates the `profile-images`, `event-images`, and `message-images` Storage bu
 It replaces open MVP RLS with auth-backed policies for beta testing.
 It also publishes `events`, `messages`, and `moderation_entries` to Supabase Realtime.
 It adds Phase 5 beta tables for push tokens, saved events, analytics, and notification delivery records.
+It also adds App Store safety tables for user blocking.
+
+Deploy the Supabase Edge Functions used by notifications and account deletion:
+
+```bash
+npx supabase functions deploy send-push
+npx supabase functions deploy delete-account
+```
 
 Optional: to let your account see the full internal moderation queue, mark yourself as a moderator after your profile exists:
 
@@ -87,6 +96,7 @@ For push notification testing on iPhone, use the EAS development build flow in [
 - App shows current sync mode in UI: `live`, `connected`, or `offline fallback`.
 - Auth sessions are persisted with AsyncStorage.
 - Normal users can only read their own submitted reports; moderator accounts can review the full queue.
+- App Store release prep lives in [docs/app-store-release-checklist.md](/Users/vedvyas/Desktop/ACMW/docs/app-store-release-checklist.md), [docs/app-review-notes.md](/Users/vedvyas/Desktop/ACMW/docs/app-review-notes.md), and [docs/privacy-policy.md](/Users/vedvyas/Desktop/ACMW/docs/privacy-policy.md).
 
 ## Tech
 

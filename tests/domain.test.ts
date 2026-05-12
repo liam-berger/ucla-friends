@@ -7,6 +7,7 @@ import { buildDefaultProfile, buildDisplayNameFromEmail } from "../src/domain/pr
 import {
   buildStartsAt,
   canJoinEvent,
+  validateCommunityText,
   validateEventDraft,
   validateMessageText,
   validateUclaEmail
@@ -195,6 +196,12 @@ test("getHostedEvents only returns events created by the current user", () => {
 test("validateMessageText rejects empty messages", () => {
   assert.equal(validateMessageText("See you there"), null);
   assert.match(validateMessageText("   ") ?? "", /Write a message/);
+  assert.match(validateMessageText("go die") ?? "", /abusive content/);
+});
+
+test("validateCommunityText blocks obvious threatening or abusive text", () => {
+  assert.equal(validateCommunityText("About section", "I like hikes and board games."), null);
+  assert.match(validateCommunityText("Event title", "doxx someone") ?? "", /abusive content/);
 });
 
 test("buildStartsAt combines trimmed date and time", () => {

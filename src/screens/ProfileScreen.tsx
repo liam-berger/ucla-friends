@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { getHostedEvents } from "../domain/eventState";
 import type { AppScreen } from "../navigation/types";
 import { palette, radii, shadows } from "../theme/palette";
@@ -12,6 +12,13 @@ import ImageWithFallback from "../components/common/ImageWithFallback";
 import { initials } from "../utils/user";
 import { useTheme } from "../theme/ThemeContext";
 import { getProfileImageUri } from "../ui/profileVisuals";
+
+const PRIVACY_POLICY_URL = "https://github.com/liamgd/ucla-friends/blob/main/docs/privacy-policy.md";
+const SUPPORT_URL = "https://github.com/liamgd/ucla-friends/issues";
+
+function openExternalUrl(url: string): void {
+  void Linking.openURL(url);
+}
 
 type Props = {
   screen: AppScreen;
@@ -37,7 +44,9 @@ type Props = {
   onChangePhoto: () => void;
   onOpenModerationQueue: () => void;
   onReport: () => void;
+  onBlock: () => void;
   onSignOut: () => void;
+  onDeleteAccount: () => void;
 };
 
 export default function ProfileScreen({
@@ -64,7 +73,9 @@ export default function ProfileScreen({
   onChangePhoto,
   onOpenModerationQueue,
   onReport,
-  onSignOut
+  onBlock,
+  onSignOut,
+  onDeleteAccount
 }: Props) {
   const { colors } = useTheme();
   const hostedEvents = getHostedEvents(events, profile.id);
@@ -156,6 +167,30 @@ export default function ProfileScreen({
           </View>
         ) : null}
 
+        {isCurrentUser ? (
+          <View style={[styles.notificationCard, { backgroundColor: colors.cream, borderColor: colors.border }]}>
+            <View>
+              <Text style={[styles.notificationKicker, { color: colors.accent }]}>SAFETY</Text>
+              <Text style={[styles.notificationTitle, { color: colors.foreground }]}>Privacy & Support</Text>
+            </View>
+            <Text style={[styles.notificationBody, { color: colors.muted }]}>
+              Report unsafe content from profiles or events, block users from their profile, and delete your account here anytime.
+            </Text>
+            <AppButton
+              label="Privacy Policy"
+              variant="secondary"
+              onPress={() => openExternalUrl(PRIVACY_POLICY_URL)}
+              disabled={isSaving}
+            />
+            <AppButton
+              label="Contact Support"
+              variant="secondary"
+              onPress={() => openExternalUrl(SUPPORT_URL)}
+              disabled={isSaving}
+            />
+          </View>
+        ) : null}
+
         <View style={styles.profileStatsRow}>
           <View style={[styles.profileStatCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.profileStatValue, { color: colors.foreground }]}>{events.length}</Text>
@@ -193,12 +228,16 @@ export default function ProfileScreen({
         ) : null}
 
         {!isCurrentUser ? (
-          <AppButton label="Report User" variant="danger" onPress={onReport} disabled={isSaving} />
+          <>
+            <AppButton label="Report User" variant="danger" onPress={onReport} disabled={isSaving} />
+            <AppButton label="Block User" variant="secondary" onPress={onBlock} disabled={isSaving} />
+          </>
         ) : null}
         {isCurrentUser ? (
           <>
             <AppButton label="Moderation Queue" variant="secondary" onPress={onOpenModerationQueue} disabled={isSaving} />
             <AppButton label={isSaving ? "Working..." : "Sign Out"} variant="secondary" onPress={onSignOut} disabled={isSaving} />
+            <AppButton label="Delete Account" variant="danger" onPress={onDeleteAccount} disabled={isSaving} />
           </>
         ) : null}
       </ScrollView>

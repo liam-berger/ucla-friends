@@ -83,3 +83,9 @@ export type PushTokenRegistration = {
   deviceName: string;
   enabled: boolean;
 };
+
+export type BlockedUser = {
+  blockerId: string;
+  blockedId: string;
+  createdAt: string;
+};

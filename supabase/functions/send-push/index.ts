@@ -37,6 +37,10 @@ type PushTokenRow = {
   expo_push_token: string;
 };
 
+type BlockedUserRow = {
+  blocker_id: string;
+};
+
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
@@ -129,6 +133,21 @@ async function loadPushTokens(userIds: string[]): Promise<PushTokenRow[]> {
   return readJson<PushTokenRow[]>(response, "Load push tokens");
 }
 
+async function loadUsersBlockingActor(userIds: string[], actorId: string): Promise<string[]> {
+  const uniqueUserIds = [...new Set(userIds)].filter(Boolean);
+  if (uniqueUserIds.length === 0) return [];
+
+  const encodedIds = uniqueUserIds.map((id) => `"${id.replace(/"/g, '\\"')}"`).join(",");
+  const response = await fetch(
+    restUrl(`blocked_users?blocker_id=in.(${encodedIds})&blocked_id=eq.${encodeURIComponent(actorId)}&select=blocker_id`),
+    {
+      headers: serviceHeaders()
+    }
+  );
+  const rows = await readJson<BlockedUserRow[]>(response, "Load blocked users");
+  return rows.map((row) => row.blocker_id);
+}
+
 function assertActorCanNotify(type: PushType, actorId: string, event: EventRow): void {
   const actorIsAttendee = event.attendee_ids.includes(actorId);
   const actorIsHost = event.host_id === actorId;
@@ -215,7 +234,9 @@ Deno.serve(async (req) => {
     const message = await loadMessage(payload.messageId);
     assertActorCanNotify(payload.type, actor.id, event);
 
-    const recipientIds = recipientsFor(payload.type, actor.id, event);
+    const initialRecipientIds = recipientsFor(payload.type, actor.id, event);
+    const blockingRecipientIds = await loadUsersBlockingActor(initialRecipientIds, actor.id);
+    const recipientIds = initialRecipientIds.filter((recipientId) => !blockingRecipientIds.includes(recipientId));
     const tokens = await loadPushTokens(recipientIds);
 
     if (tokens.length === 0) {

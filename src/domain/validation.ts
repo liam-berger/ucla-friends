@@ -12,6 +12,12 @@ export type EventDraftInput = {
 };
 
 const UCLA_EMAIL_DOMAINS = ["ucla.edu", "g.ucla.edu"] as const;
+const COMMUNITY_SAFETY_PATTERNS = [
+  /\bkill\s+yourself\b/i,
+  /\bgo\s+die\b/i,
+  /\bdoxx?\b/i,
+  /\bswat(?:ting)?\b/i
+] as const;
 
 export function isAllowedUclaEmail(email: string): boolean {
   const normalized = email.trim().toLowerCase();
@@ -35,6 +41,12 @@ export function validateEventDraft(input: EventDraftInput): string | null {
   if (!input.date.trim()) return "Please add an event date.";
   if (!input.time.trim()) return "Please add an event time.";
   if (!input.location.trim()) return "Please add an event location.";
+  const titleSafetyError = validateCommunityText("Event title", input.title);
+  if (titleSafetyError) return titleSafetyError;
+  const locationSafetyError = validateCommunityText("Event location", input.location);
+  if (locationSafetyError) return locationSafetyError;
+  const descriptionSafetyError = validateCommunityText("Event description", input.description);
+  if (descriptionSafetyError) return descriptionSafetyError;
   if (!Number.isInteger(input.maxSize) || input.maxSize < 2) {
     return "Group size must be at least 2 people.";
   }
@@ -57,5 +69,15 @@ export function canJoinEvent(event: EventItem, userId: string): string | null {
 
 export function validateMessageText(text: string): string | null {
   if (!text.trim()) return "Write a message before sending.";
+  return validateCommunityText("Message", text);
+}
+
+export function validateCommunityText(label: string, text: string): string | null {
+  if (!text.trim()) return null;
+
+  if (COMMUNITY_SAFETY_PATTERNS.some((pattern) => pattern.test(text))) {
+    return `${label} appears to contain threatening or abusive content. Please rewrite it before posting.`;
+  }
+
   return null;
 }

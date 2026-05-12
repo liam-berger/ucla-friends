@@ -189,6 +189,14 @@ create table if not exists notification_events (
   sent_at timestamptz
 );
 
+create table if not exists blocked_users (
+  blocker_id text not null references profiles(id) on delete cascade,
+  blocked_id text not null references profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker_id, blocked_id),
+  check (blocker_id <> blocked_id)
+);
+
 insert into storage.buckets (id, name, public)
 values
   ('profile-images', 'profile-images', true),
@@ -204,6 +212,7 @@ alter table push_tokens enable row level security;
 alter table saved_events enable row level security;
 alter table analytics_events enable row level security;
 alter table notification_events enable row level security;
+alter table blocked_users enable row level security;
 
 drop policy if exists profiles_open_rw on profiles;
 drop policy if exists profiles_read_authenticated on profiles;
@@ -245,10 +254,22 @@ drop policy if exists analytics_events_read_moderator on analytics_events;
 
 drop policy if exists notification_events_read_recipient_or_moderator on notification_events;
 
+drop policy if exists blocked_users_select_self on blocked_users;
+drop policy if exists blocked_users_insert_self on blocked_users;
+drop policy if exists blocked_users_delete_self on blocked_users;
+
 create policy profiles_read_authenticated
 on profiles for select
 to authenticated
-using (true);
+using (
+  id = auth.uid()::text
+  or not exists (
+    select 1
+    from blocked_users
+    where blocked_users.blocker_id = auth.uid()::text
+      and blocked_users.blocked_id = profiles.id
+  )
+);
 
 create policy profiles_insert_self
 on profiles for insert
@@ -270,6 +291,10 @@ as $$
 declare
   current_user_id text := auth.uid()::text;
 begin
+  if current_setting('request.jwt.claim.role', true) = 'service_role' then
+    return new;
+  end if;
+
   if current_user_id is null then
     raise exception 'Authentication required to update events';
   end if;
@@ -333,7 +358,14 @@ execute function public.guard_event_update();
 create policy events_read_authenticated
 on events for select
 to authenticated
-using (true);
+using (
+  not exists (
+    select 1
+    from blocked_users
+    where blocked_users.blocker_id = auth.uid()::text
+      and blocked_users.blocked_id = events.host_id
+  )
+);
 
 create policy events_insert_self_hosted
 on events for insert
@@ -358,6 +390,13 @@ create policy messages_read_joined_events
 on messages for select
 to authenticated
 using (
+  not exists (
+    select 1
+    from blocked_users
+    where blocked_users.blocker_id = auth.uid()::text
+      and blocked_users.blocked_id = messages.sender_id
+  )
+  and
   exists (
     select 1
     from events
@@ -488,6 +527,24 @@ using (
       and profiles.is_moderator = true
   )
 );
+
+create policy blocked_users_select_self
+on blocked_users for select
+to authenticated
+using (blocker_id = auth.uid()::text);
+
+create policy blocked_users_insert_self
+on blocked_users for insert
+to authenticated
+with check (
+  blocker_id = auth.uid()::text
+  and blocker_id <> blocked_id
+);
+
+create policy blocked_users_delete_self
+on blocked_users for delete
+to authenticated
+using (blocker_id = auth.uid()::text);
 
 create policy storage_public_image_read
 on storage.objects for select

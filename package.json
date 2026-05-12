@@ -8,6 +8,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "assets:generate": "CLANG_MODULE_CACHE_PATH=.swift-module-cache swift scripts/generate_app_assets.swift",
     "typecheck": "tsc --noEmit",
     "test": "tsc --module commonjs --target es2020 --outDir .test-dist tests/domain.test.ts src/domain/eventState.ts src/domain/events.ts src/domain/moderation.ts src/domain/profile.ts src/domain/validation.ts src/types/index.ts && node --test .test-dist/tests/domain.test.js"
   },

@@ -7,6 +7,7 @@ import { DEFAULT_PROFILE_RATING, buildDefaultProfile } from "./src/domain/profil
 import {
   buildStartsAt,
   canJoinEvent,
+  validateCommunityText,
   validateEventDraft,
   validateMessageText,
   validateUclaEmail
@@ -38,8 +39,11 @@ import {
   createEvent,
   createMessage,
   createModerationEntry,
+  blockUser,
+  deleteAccount,
   deleteEvent,
   isBackendConfigured,
+  loadBlockedUserIds,
   loadEvents,
   loadMessages,
   loadModerationEntries,
@@ -72,6 +76,7 @@ type AuthStatus = "loading" | "signedOut" | "signedIn";
 const THEME_STORAGE_KEY = "friends-ucla-theme-mode";
 const getReadCountsStorageKey = (userId: string) => `friends-ucla-read-counts:${userId}`;
 const getSavedEventsStorageKey = (userId: string) => `friends-ucla-saved-events:${userId}`;
+const getBlockedUsersStorageKey = (userId: string) => `friends-ucla-blocked-users:${userId}`;
 
 type NotificationStatus = NotificationRegistrationResult["status"] | "idle";
 
@@ -119,12 +124,21 @@ export default function App() {
   const [readCountsHydratedFor, setReadCountsHydratedFor] = useState<string | null>(null);
   const [savedEventIds, setSavedEventIds] = useState<string[]>([]);
   const [savedEventsHydratedFor, setSavedEventsHydratedFor] = useState<string | null>(null);
+  const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
+  const [blockedUsersHydratedFor, setBlockedUsersHydratedFor] = useState<string | null>(null);
   const [notificationStatus, setNotificationStatus] = useState<NotificationStatus>("idle");
   const [notificationMessage, setNotificationMessage] = useState("Notifications are optional for beta testers.");
   const selectedEventIdRef = useRef(selectedEventId);
   const previousMessageCountRef = useRef(seedMessages.length);
   const themeColors = themeMode === "dark" ? darkPalette : palette;
   const activeScreen = user && screen === "onboarding" ? "feed" : screen;
+  const visibleEvents = useMemo(() => {
+    return events.filter((event) => !blockedUserIds.includes(event.hostId));
+  }, [blockedUserIds, events]);
+
+  const visibleMessages = useMemo(() => {
+    return messages.filter((message) => !blockedUserIds.includes(message.senderId));
+  }, [blockedUserIds, messages]);
 
   const toggleTheme = () => {
     setThemeMode((current) => {
@@ -269,10 +283,61 @@ export default function App() {
 
   useEffect(() => {
     const currentUserId = user?.id;
+
+    if (!currentUserId) {
+      setBlockedUserIds([]);
+      setBlockedUsersHydratedFor(null);
+      return;
+    }
+
+    let active = true;
+    setBlockedUserIds([]);
+    setBlockedUsersHydratedFor(null);
+
+    const hydrateBlockedUsers = async () => {
+      const localBlockedUserIds = await getLocalJson<string[]>(getBlockedUsersStorageKey(currentUserId), []);
+      if (!active) return;
+      setBlockedUserIds(localBlockedUserIds);
+
+      if (!isBackendConfigured()) {
+        setBlockedUsersHydratedFor(currentUserId);
+        return;
+      }
+
+      try {
+        const backendBlockedUserIds = await loadBlockedUserIds(currentUserId);
+        if (!active) return;
+        setBlockedUserIds(backendBlockedUserIds);
+        await setLocalJson(getBlockedUsersStorageKey(currentUserId), backendBlockedUserIds);
+      } catch {
+        // Keep local blocks if the App Store safety migration has not been applied yet.
+      } finally {
+        if (active) {
+          setBlockedUsersHydratedFor(currentUserId);
+        }
+      }
+    };
+
+    void hydrateBlockedUsers();
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    const currentUserId = user?.id;
     if (!currentUserId || savedEventsHydratedFor !== currentUserId) return;
 
     void setLocalJson(getSavedEventsStorageKey(currentUserId), savedEventIds);
   }, [savedEventIds, savedEventsHydratedFor, user?.id]);
+
+  useEffect(() => {
+    const currentUserId = user?.id;
+    if (!currentUserId || blockedUsersHydratedFor !== currentUserId) return;
+
+    void setLocalJson(getBlockedUsersStorageKey(currentUserId), blockedUserIds);
+  }, [blockedUserIds, blockedUsersHydratedFor, user?.id]);
 
   useEffect(() => {
     if (!user) return;
@@ -286,13 +351,13 @@ export default function App() {
       return;
     }
 
-    const unreadCount = events.reduce((total, event) => {
-      const messageCount = messages.filter((message) => message.conversationId === `event-${event.id}`).length;
+    const unreadCount = visibleEvents.reduce((total, event) => {
+      const messageCount = visibleMessages.filter((message) => message.conversationId === `event-${event.id}`).length;
       return total + Math.max(0, messageCount - (readMessageCounts[event.id] ?? 0));
     }, 0);
 
     setNotificationBadgeCount(unreadCount);
-  }, [events, messages, readMessageCounts, user]);
+  }, [readMessageCounts, user, visibleEvents, visibleMessages]);
 
   useEffect(() => {
     if (!user) {
@@ -300,10 +365,10 @@ export default function App() {
       return;
     }
 
-    if (messages.length > previousMessageCountRef.current) {
-      const latestMessage = messages[messages.length - 1];
+    if (visibleMessages.length > previousMessageCountRef.current) {
+      const latestMessage = visibleMessages[visibleMessages.length - 1];
       const event = latestMessage
-        ? events.find((item) => latestMessage.conversationId === `event-${item.id}`)
+        ? visibleEvents.find((item) => latestMessage.conversationId === `event-${item.id}`)
         : null;
 
       if (latestMessage && latestMessage.senderId !== user.id && screen !== "messages") {
@@ -311,8 +376,8 @@ export default function App() {
       }
     }
 
-    previousMessageCountRef.current = messages.length;
-  }, [events, messages, screen, user]);
+    previousMessageCountRef.current = visibleMessages.length;
+  }, [screen, user, visibleEvents, visibleMessages]);
 
   useEffect(() => {
     if (!user) return;
@@ -652,20 +717,20 @@ export default function App() {
   }, [authStatus, user]);
 
   const selectedEvent = useMemo(() => {
-    return events.find((event) => event.id === selectedEventId) ?? events[0] ?? null;
-  }, [events, selectedEventId]);
+    return visibleEvents.find((event) => event.id === selectedEventId) ?? visibleEvents[0] ?? null;
+  }, [selectedEventId, visibleEvents]);
 
   const filteredEvents = useMemo(() => {
-    if (filter === "All") return events;
-    if (filter === "Happening Now") return events.slice(0, 1);
-    return events.filter((event) => event.category === filter);
-  }, [events, filter]);
+    if (filter === "All") return visibleEvents;
+    if (filter === "Happening Now") return visibleEvents.slice(0, 1);
+    return visibleEvents.filter((event) => event.category === filter);
+  }, [filter, visibleEvents]);
 
   const exploreEvents = useMemo(() => {
     const query = exploreQuery.trim().toLowerCase();
-    if (!query) return events;
+    if (!query) return visibleEvents;
 
-    return events.filter((event) => {
+    return visibleEvents.filter((event) => {
       return (
         event.title.toLowerCase().includes(query) ||
         event.location.toLowerCase().includes(query) ||
@@ -673,24 +738,24 @@ export default function App() {
         event.description.toLowerCase().includes(query)
       );
     });
-  }, [events, exploreQuery]);
+  }, [exploreQuery, visibleEvents]);
 
   const activeChatEvent = useMemo(() => {
     if (!chatEventId) return null;
-    return events.find((event) => event.id === chatEventId) ?? null;
-  }, [chatEventId, events]);
+    return visibleEvents.find((event) => event.id === chatEventId) ?? null;
+  }, [chatEventId, visibleEvents]);
 
   useEffect(() => {
     if (!activeChatEvent) return;
 
-    const activeMessageCount = messages.filter(
+    const activeMessageCount = visibleMessages.filter(
       (message) => message.conversationId === `event-${activeChatEvent.id}`
     ).length;
     setReadMessageCounts((current) => ({
       ...current,
       [activeChatEvent.id]: activeMessageCount
     }));
-  }, [activeChatEvent, messages]);
+  }, [activeChatEvent, visibleMessages]);
 
   const canOpenSelectedEventChat = Boolean(
     user && selectedEvent && canAccessEventChat(selectedEvent, user.id)
@@ -776,6 +841,11 @@ export default function App() {
   };
 
   const openProfile = (profile: UserProfile, backScreen: AppScreen) => {
+    if (blockedUserIds.includes(profile.id)) {
+      setAuthNotice("This profile is blocked.");
+      return;
+    }
+
     setViewedProfile(profile);
     setProfileBackScreen(backScreen);
     setScreen("profile");
@@ -957,6 +1027,97 @@ export default function App() {
       setAuthNotice("Signed out.");
     } catch (error) {
       setSyncError(normalizeAuthErrorMessage(error));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    if (!user) return;
+
+    Alert.alert(
+      "Delete your account?",
+      "This removes your profile, hosted events, messages, saved events, photos, and auth account. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete Account",
+          style: "destructive",
+          onPress: () => {
+            void persistAccountDeletion();
+          }
+        }
+      ]
+    );
+  };
+
+  const persistAccountDeletion = async () => {
+    if (!user) return;
+
+    if (!isBackendConfigured()) {
+      applySignedOutState();
+      setAuthNotice("Account cleared locally. Connect Supabase to delete the backend account.");
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      setSyncError(null);
+      setAuthNotice(null);
+      await deleteAccount();
+      applySignedOutState();
+      setAuthNotice("Account deleted.");
+    } catch (error) {
+      setSyncError(error instanceof Error ? error.message : "Account deletion failed.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleBlockUser = (profile: UserProfile) => {
+    if (!user || profile.id === user.id) {
+      setSyncError("Open another profile before blocking a user.");
+      return;
+    }
+
+    Alert.alert(
+      `Block ${profile.displayName}?`,
+      "Their hosted events and chat messages will be hidden from your app, and they will not be able to notify you.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Block User",
+          style: "destructive",
+          onPress: () => {
+            void persistUserBlock(profile);
+          }
+        }
+      ]
+    );
+  };
+
+  const persistUserBlock = async (profile: UserProfile) => {
+    if (!user) return;
+
+    const previousBlockedUserIds = blockedUserIds;
+    const nextBlockedUserIds = previousBlockedUserIds.includes(profile.id)
+      ? previousBlockedUserIds
+      : [profile.id, ...previousBlockedUserIds];
+
+    setBlockedUserIds(nextBlockedUserIds);
+    setViewedProfile(null);
+    setScreen(profileBackScreen);
+    setAuthNotice(`${profile.displayName} is blocked.`);
+    setSyncError(null);
+
+    if (!isBackendConfigured()) return;
+
+    try {
+      setIsSaving(true);
+      await blockUser(user.id, profile.id);
+    } catch (error) {
+      setBlockedUserIds(previousBlockedUserIds);
+      setSyncError(error instanceof Error ? error.message : "Block user failed.");
     } finally {
       setIsSaving(false);
     }
@@ -1290,6 +1451,13 @@ export default function App() {
       return;
     }
 
+    const displayNameSafetyError = validateCommunityText("Display name", displayName);
+    const aboutSafetyError = validateCommunityText("About section", about);
+    if (displayNameSafetyError || aboutSafetyError) {
+      setSyncError(displayNameSafetyError ?? aboutSafetyError);
+      return;
+    }
+
     Alert.alert(
       "Update profile?",
       "Save your latest photo, name, year, and about section?",
@@ -1426,7 +1594,7 @@ export default function App() {
   };
 
   const handleSelectChatEvent = (eventId: string) => {
-    const messageCount = messages.filter((message) => message.conversationId === `event-${eventId}`).length;
+    const messageCount = visibleMessages.filter((message) => message.conversationId === `event-${eventId}`).length;
     setReadMessageCounts((current) => ({
       ...current,
       [eventId]: messageCount
@@ -1476,7 +1644,7 @@ export default function App() {
             syncWarningText={syncWarningText}
             filter={filter}
             events={filteredEvents}
-            allEvents={events}
+            allEvents={visibleEvents}
             userId={user.id}
             savedEventIds={savedEventIds}
             onChangeFilter={setFilter}
@@ -1559,9 +1727,9 @@ export default function App() {
         return (
           <MessagesScreen
             screen={activeScreen}
-            events={events}
+            events={visibleEvents}
             selectedEventId={chatEventId}
-            messages={messages}
+            messages={visibleMessages}
             userId={user.id}
             draft={messageDraft}
             replyToMessageId={replyToMessageId}
@@ -1617,7 +1785,7 @@ export default function App() {
             screen={activeScreen}
             profile={viewedProfile ?? user}
             isCurrentUser={(viewedProfile ?? user).id === user.id}
-            events={events}
+            events={visibleEvents}
             reportCount={moderationHistory.filter((entry) => entry.submittedBy === user.id).length}
             displayNameDraft={profileDisplayName}
             yearDraft={profileYear}
@@ -1653,7 +1821,9 @@ export default function App() {
                 "profile"
               );
             }}
+            onBlock={() => handleBlockUser(viewedProfile ?? user)}
             onSignOut={() => void handleSignOut()}
+            onDeleteAccount={handleDeleteAccount}
           />
         );
       default:

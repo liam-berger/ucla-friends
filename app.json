@@ -1,14 +1,18 @@
 {
   "expo": {
-    "name": "Friends",
+    "name": "Friends UCLA",
     "slug": "friends-ucla-mvp",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "friendsucla",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.vedvyas.friendsucla"
+      "supportsTablet": false,
+      "bundleIdentifier": "com.vedvyas.friendsucla",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Friends UCLA lets you choose profile, event, and chat photos from your library."
+      }
     },
     "android": {
       "package": "com.vedvyas.friendsucla"

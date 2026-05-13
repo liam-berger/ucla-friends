@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Friends UCLA",
+    "name": "Bruin Plans",
     "slug": "friends-ucla-mvp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,7 +15,7 @@
     "ios": {
       "supportsTablet": false,
       "icon": "./assets/icon.png",
-      "bundleIdentifier": "com.vedvyas.friendsucla",
+      "bundleIdentifier": "com.parsaileslamlou.bruinplans",
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -23,7 +23,7 @@
       }
     },
     "android": {
-      "package": "com.vedvyas.friendsucla",
+      "package": "com.parsaileslamlou.bruinplans",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0E1726"
@@ -34,6 +34,11 @@
     },
     "plugins": [
       "expo-notifications"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b47a4242-25dd-40b3-8889-66e32a2491c0"
+      }
+    }
   }
 }

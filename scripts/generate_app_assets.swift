@@ -120,29 +120,48 @@ func makeIcon(size: AssetSize) -> NSImage {
   image.lockFocus()
 
   let rect = NSRect(x: 0, y: 0, width: size.width, height: size.height)
-  let background = NSGradient(colors: [
-    color(0x0E1726),
-    color(0x123A54),
-    color(0xF7C766)
-  ])!
-  background.draw(in: rect, angle: 38)
 
-  let glow = NSBezierPath(ovalIn: rect.insetBy(dx: CGFloat(size.width) * 0.12, dy: CGFloat(size.height) * 0.12))
-  color(0xFFE6A7).withAlphaComponent(0.18).setFill()
-  glow.fill()
+  let background = NSGradient(colors: [
+    color(0x0A2540),
+    color(0x1E5A8C),
+    color(0x2774AE)
+  ])!
+  background.draw(in: rect, angle: 135)
+
+  let highlightRadius = CGFloat(size.width) * 0.6
+  let highlightCenter = NSPoint(
+    x: rect.midX - CGFloat(size.width) * 0.22,
+    y: rect.midY + CGFloat(size.height) * 0.22
+  )
+  let highlightRect = NSRect(
+    x: highlightCenter.x - highlightRadius,
+    y: highlightCenter.y - highlightRadius,
+    width: highlightRadius * 2,
+    height: highlightRadius * 2
+  )
+  if let highlight = NSGradient(colors: [
+    NSColor.white.withAlphaComponent(0.22),
+    NSColor.white.withAlphaComponent(0.0)
+  ]) {
+    highlight.draw(in: highlightRect, relativeCenterPosition: .zero)
+  }
 
   let scale = CGFloat(min(size.width, size.height)) / 1024.0
-  drawOrbitalMark(in: rect, scale: scale)
-
-  let paragraph = NSMutableParagraphStyle()
-  paragraph.alignment = .center
-  let titleRect = NSRect(x: 0, y: CGFloat(size.height) * 0.13, width: CGFloat(size.width), height: CGFloat(size.height) * 0.22)
-  let attributes: [NSAttributedString.Key: Any] = [
-    .font: NSFont(name: "AvenirNext-Heavy", size: 168 * scale) ?? NSFont.systemFont(ofSize: 168 * scale, weight: .heavy),
-    .foregroundColor: NSColor.white,
-    .paragraphStyle: paragraph
+  let fontSize = 680 * scale
+  let letterAttributes: [NSAttributedString.Key: Any] = [
+    .font: NSFont(name: "AvenirNext-Heavy", size: fontSize) ?? NSFont.systemFont(ofSize: fontSize, weight: .heavy),
+    .foregroundColor: color(0xFFD100),
+    .kern: -8.0 * scale
   ]
-  NSString(string: "F").draw(in: titleRect, withAttributes: attributes)
+  let letter = NSAttributedString(string: "B", attributes: letterAttributes)
+  let letterSize = letter.size()
+  let letterRect = NSRect(
+    x: (CGFloat(size.width) - letterSize.width) / 2,
+    y: (CGFloat(size.height) - letterSize.height) / 2 - fontSize * 0.06,
+    width: letterSize.width,
+    height: letterSize.height
+  )
+  letter.draw(in: letterRect)
 
   image.unlockFocus()
   return image
@@ -171,7 +190,7 @@ func makeSplash(size: AssetSize) -> NSImage {
     .foregroundColor: color(0x10141C),
     .paragraphStyle: paragraph
   ]
-  NSString(string: "Friends UCLA").draw(
+  NSString(string: "Bruin Plans").draw(
     in: NSRect(x: 0, y: iconRect.minY - 104, width: CGFloat(size.width), height: 80),
     withAttributes: attributes
   )

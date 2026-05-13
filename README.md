@@ -56,7 +56,7 @@ If email confirmation is enabled in Supabase Auth, new accounts will need to con
 
 4. In Supabase SQL editor, run:
 
-- [supabase/schema.sql](/Users/vedvyas/Desktop/ACMW/supabase/schema.sql)
+- [supabase/schema.sql](supabase/schema.sql)
 
 This updates the `profiles` table to use auth user IDs as the stable key.
 It also adds auth-backed event host/attendee identity fields and message sender IDs.
@@ -89,14 +89,14 @@ npm run start
 
 Then use Expo Go (iOS/Android) or open web preview.
 
-For push notification testing on iPhone, use the EAS development build flow in [docs/beta-testing-runbook.md](/Users/vedvyas/Desktop/ACMW/docs/beta-testing-runbook.md). Expo Go remains useful for non-push checks.
+For push notification testing on iPhone, use the EAS development build flow in [docs/beta-testing-runbook.md](docs/beta-testing-runbook.md). Expo Go remains useful for non-push checks.
 
 ## Notes
 
 - App shows current sync mode in UI: `live`, `connected`, or `offline fallback`.
 - Auth sessions are persisted with AsyncStorage.
 - Normal users can only read their own submitted reports; moderator accounts can review the full queue.
-- App Store release prep lives in [docs/app-store-release-checklist.md](/Users/vedvyas/Desktop/ACMW/docs/app-store-release-checklist.md), [docs/app-review-notes.md](/Users/vedvyas/Desktop/ACMW/docs/app-review-notes.md), and [docs/privacy-policy.md](/Users/vedvyas/Desktop/ACMW/docs/privacy-policy.md).
+- App Store release prep lives in [docs/app-store-release-checklist.md](docs/app-store-release-checklist.md), [docs/app-review-notes.md](docs/app-review-notes.md), and [docs/privacy-policy.md](docs/privacy-policy.md).
 
 ## Tech
 

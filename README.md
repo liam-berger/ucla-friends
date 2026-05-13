@@ -1,6 +1,6 @@
-# Friends UCLA MVP
+# Bruin Plans MVP
 
-Mobile-first MVP for a UCLA social event planner.
+Mobile-first MVP for a UCLA social event planner. (Not officially affiliated with UCLA.)
 
 ## Implemented (P0 + P1 + Backend + Phase 3 hardening)
 
@@ -109,3 +109,7 @@ For push notification testing on iPhone, use the EAS development build flow in [
 - Test the EAS development build on two physical iPhones
 - Moderator status/actions and report resolution workflow
 - Waitlist and public/private event settings (P2)
+
+## On Eduroam
+
+On the Eduroam WiFi network, IPs are inconsistent, so the local PC server and phone are often on different subnetworks. For this reason, use `npx expo start --tunnel` to use Expo's servers instead of a LAN connection.

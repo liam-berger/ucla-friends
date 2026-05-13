@@ -19,7 +19,7 @@
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSPhotoLibraryUsageDescription": "Friends UCLA lets you choose profile, event, and chat photos from your library."
+        "NSPhotoLibraryUsageDescription": "Bruin Plans lets you choose profile, event, and chat photos from your library."
       }
     },
     "android": {

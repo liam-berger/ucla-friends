@@ -23,6 +23,9 @@ export function isAllowedUclaEmail(email: string): boolean {
   const normalized = email.trim().toLowerCase();
   if (!normalized.includes("@")) return false;
 
+  // TODO: remove after App Store approval — temporary reviewer bypass
+  if (process.env.EXPO_PUBLIC_REVIEWER_BYPASS === "true") return true;
+
   const [, domain] = normalized.split("@");
   return UCLA_EMAIL_DOMAINS.includes(domain as (typeof UCLA_EMAIL_DOMAINS)[number]);
 }

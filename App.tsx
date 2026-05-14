@@ -21,8 +21,10 @@ import FeedScreen from "./src/screens/FeedScreen";
 import MessagesScreen from "./src/screens/MessagesScreen";
 import ModerationQueueScreen from "./src/screens/ModerationQueueScreen";
 import OnboardingScreen from "./src/screens/OnboardingScreen";
+import PrivacyScreen from "./src/screens/PrivacyScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
 import ReportScreen from "./src/screens/ReportScreen";
+import SupportScreen from "./src/screens/SupportScreen";
 import { validateReportInput } from "./src/domain/moderation";
 import { darkPalette, palette } from "./src/theme/palette";
 import { ThemeProvider, type ThemeMode } from "./src/theme/ThemeContext";
@@ -1804,6 +1806,10 @@ export default function App() {
             onBack={() => setScreen("profile")}
           />
         );
+      case "privacy":
+        return <PrivacyScreen onBack={() => setScreen("profile")} />;
+      case "support":
+        return <SupportScreen onBack={() => setScreen("profile")} />;
       case "profile":
         return (
           <ProfileScreen

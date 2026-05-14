@@ -1,5 +1,5 @@
 import React from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { getHostedEvents } from "../domain/eventState";
 import type { AppScreen } from "../navigation/types";
 import { palette, radii, shadows } from "../theme/palette";
@@ -12,13 +12,6 @@ import ImageWithFallback from "../components/common/ImageWithFallback";
 import { initials } from "../utils/user";
 import { useTheme } from "../theme/ThemeContext";
 import { getProfileImageUri } from "../ui/profileVisuals";
-
-const PRIVACY_POLICY_URL = "https://github.com/liamgd/ucla-friends/blob/main/docs/privacy-policy.md";
-const SUPPORT_URL = "https://github.com/liamgd/ucla-friends/issues";
-
-function openExternalUrl(url: string): void {
-  void Linking.openURL(url);
-}
 
 type Props = {
   screen: AppScreen;
@@ -179,13 +172,13 @@ export default function ProfileScreen({
             <AppButton
               label="Privacy Policy"
               variant="secondary"
-              onPress={() => openExternalUrl(PRIVACY_POLICY_URL)}
+              onPress={() => onNavigate("privacy")}
               disabled={isSaving}
             />
             <AppButton
               label="Contact Support"
               variant="secondary"
-              onPress={() => openExternalUrl(SUPPORT_URL)}
+              onPress={() => onNavigate("support")}
               disabled={isSaving}
             />
           </View>

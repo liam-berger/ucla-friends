@@ -7,4 +7,6 @@ export type AppScreen =
   | "messages"
   | "profile"
   | "report"
-  | "moderation";
+  | "moderation"
+  | "privacy"
+  | "support";

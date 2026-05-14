@@ -17,12 +17,14 @@ type Props = {
   password: string;
   isSaving: boolean;
   isConfigured: boolean;
+  rememberMe: boolean;
   onChangeEmail: (value: string) => void;
   onChangePassword: (value: string) => void;
   onSignIn: () => void;
   onCreateAccount: () => void;
   onResendConfirmation: () => void;
   onForgotPassword: () => void;
+  onToggleRememberMe: (next: boolean) => void;
 };
 
 export default function OnboardingScreen({
@@ -30,12 +32,14 @@ export default function OnboardingScreen({
   password,
   isSaving,
   isConfigured,
+  rememberMe,
   onChangeEmail,
   onChangePassword,
   onSignIn,
   onCreateAccount,
   onResendConfirmation,
-  onForgotPassword
+  onForgotPassword,
+  onToggleRememberMe
 }: Props) {
   return (
     <KeyboardAvoidingView
@@ -96,6 +100,18 @@ export default function OnboardingScreen({
           placeholder="••••••••"
           placeholderTextColor={palette.muted}
         />
+
+        <Pressable
+          onPress={() => onToggleRememberMe(!rememberMe)}
+          disabled={isSaving}
+          style={styles.rememberRow}
+          hitSlop={8}
+        >
+          <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
+            {rememberMe ? <Text style={styles.checkmark}>✓</Text> : null}
+          </View>
+          <Text style={styles.rememberLabel}>Stay signed in</Text>
+        </Pressable>
 
         <AppButton label={isSaving ? "Working..." : "Sign In"} onPress={onSignIn} disabled={isSaving || !isConfigured} />
         <AppButton
@@ -276,5 +292,37 @@ const styles = StyleSheet.create({
   },
   resendLinkDisabled: {
     color: palette.muted
+  },
+  rememberRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 6,
+    marginTop: 4
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: palette.border,
+    backgroundColor: "rgba(239, 237, 239, 0.92)",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  checkboxChecked: {
+    backgroundColor: palette.accent,
+    borderColor: palette.accent
+  },
+  checkmark: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "900",
+    lineHeight: 14
+  },
+  rememberLabel: {
+    color: palette.foreground,
+    fontSize: 14,
+    fontWeight: "600"
   }
 });

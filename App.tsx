@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { Alert, SafeAreaView, StatusBar, StyleSheet, Text } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const REMEMBER_ME_KEY = "@bp/remember-me";
 import { seedEvents, seedMessages } from "./src/data/seed";
 import { canAccessEventChat, dedupeEventAttendees } from "./src/domain/eventState";
 import { DEFAULT_PROFILE_RATING, buildDefaultProfile } from "./src/domain/profile";
@@ -101,6 +104,7 @@ export default function App() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [filter, setFilter] = useState<"All" | "Happening Now" | EventCategory>("All");
   const [createTitle, setCreateTitle] = useState("");
   const [createLocation, setCreateLocation] = useState("");
@@ -190,6 +194,22 @@ export default function App() {
       setChatEventId(null);
       setScreen("eventDetail");
     });
+  }, []);
+
+  // "Remember me" off → sign out any restored session at next app launch
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const stored = await AsyncStorage.getItem(REMEMBER_ME_KEY);
+      if (cancelled) return;
+      if (stored === "false") {
+        await signOut();
+        await AsyncStorage.removeItem(REMEMBER_ME_KEY);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -962,6 +982,8 @@ export default function App() {
 
       const { error } = await signInWithEmail(email, password);
       if (error) throw error;
+
+      await AsyncStorage.setItem(REMEMBER_ME_KEY, rememberMe ? "true" : "false");
     } catch (error) {
       setSyncError(normalizeAuthErrorMessage(error));
     } finally {
@@ -984,7 +1006,9 @@ export default function App() {
       const { data, error } = await signUpWithEmail(email, password);
       if (error) throw error;
 
-      if (!data.session) {
+      if (data.session) {
+        await AsyncStorage.setItem(REMEMBER_ME_KEY, rememberMe ? "true" : "false");
+      } else {
         setAuthNotice("Account created. Check your UCLA email spam/promotions folders, then sign in after confirming.");
         setPassword("");
       }
@@ -1050,6 +1074,8 @@ export default function App() {
       const { error } = await signOut();
       if (error) throw error;
 
+      await AsyncStorage.removeItem(REMEMBER_ME_KEY);
+      setRememberMe(true);
       setAuthNotice("Signed out.");
     } catch (error) {
       setSyncError(normalizeAuthErrorMessage(error));
@@ -1657,6 +1683,8 @@ export default function App() {
           onCreateAccount={() => void handleCreateAccount()}
           onResendConfirmation={() => void handleResendConfirmation()}
           onForgotPassword={() => void handleForgotPassword()}
+          rememberMe={rememberMe}
+          onToggleRememberMe={setRememberMe}
         />
       );
     }

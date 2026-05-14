@@ -48,6 +48,10 @@ export async function resendConfirmationEmail(email: string) {
   });
 }
 
+export async function sendPasswordResetEmail(email: string) {
+  return assertSupabase().auth.resetPasswordForEmail(email.trim().toLowerCase());
+}
+
 export async function signOut() {
   return assertSupabase().auth.signOut();
 }

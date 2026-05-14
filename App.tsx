@@ -31,6 +31,7 @@ import {
   normalizeAuthErrorMessage,
   onAuthStateChange,
   resendConfirmationEmail,
+  sendPasswordResetEmail,
   signInWithEmail,
   signOut,
   signUpWithEmail
@@ -1015,6 +1016,29 @@ export default function App() {
     }
   };
 
+  const handleForgotPassword = async () => {
+    const emailError = validateUclaEmail(email);
+    if (emailError) {
+      setSyncError(emailError);
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      setSyncError(null);
+      setAuthNotice(null);
+
+      const { error } = await sendPasswordResetEmail(email);
+      if (error) throw error;
+
+      setAuthNotice("Password reset email sent. Check your inbox (and spam) for a link to set a new password.");
+    } catch (error) {
+      setSyncError(normalizeAuthErrorMessage(error));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleSignOut = async () => {
     try {
       setIsSaving(true);
@@ -1630,6 +1654,7 @@ export default function App() {
           onSignIn={() => void handleSignIn()}
           onCreateAccount={() => void handleCreateAccount()}
           onResendConfirmation={() => void handleResendConfirmation()}
+          onForgotPassword={() => void handleForgotPassword()}
         />
       );
     }

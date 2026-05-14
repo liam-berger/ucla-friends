@@ -22,6 +22,7 @@ type Props = {
   onSignIn: () => void;
   onCreateAccount: () => void;
   onResendConfirmation: () => void;
+  onForgotPassword: () => void;
 };
 
 export default function OnboardingScreen({
@@ -33,7 +34,8 @@ export default function OnboardingScreen({
   onChangePassword,
   onSignIn,
   onCreateAccount,
-  onResendConfirmation
+  onResendConfirmation,
+  onForgotPassword
 }: Props) {
   return (
     <KeyboardAvoidingView
@@ -102,6 +104,15 @@ export default function OnboardingScreen({
           onPress={onCreateAccount}
           disabled={isSaving || !isConfigured}
         />
+        <Pressable
+          disabled={isSaving || !isConfigured}
+          onPress={onForgotPassword}
+          style={styles.resendLinkWrap}
+        >
+          <Text style={[styles.resendLink, (isSaving || !isConfigured) && styles.resendLinkDisabled]}>
+            Forgot password?
+          </Text>
+        </Pressable>
         <Pressable
           disabled={isSaving || !isConfigured}
           onPress={onResendConfirmation}

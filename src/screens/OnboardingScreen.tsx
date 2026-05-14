@@ -1,5 +1,14 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
+} from "react-native";
 import { palette, radii, shadows } from "../theme/palette";
 import AppButton from "../ui/AppButton";
 
@@ -27,7 +36,15 @@ export default function OnboardingScreen({
   onResendConfirmation
 }: Props) {
   return (
-    <View style={styles.centerWrap}>
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScrollView
+        contentContainerStyle={styles.centerWrap}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
       <View style={styles.orbitStage}>
         <View style={[styles.orbitRing, styles.orbitRingOuter]} />
         <View style={[styles.orbitRing, styles.orbitRingInner]} />
@@ -55,6 +72,10 @@ export default function OnboardingScreen({
           value={email}
           onChangeText={onChangeEmail}
           autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          returnKeyType="next"
           placeholder="username@g.ucla.edu"
           placeholderTextColor={palette.muted}
         />
@@ -65,6 +86,11 @@ export default function OnboardingScreen({
           value={password}
           onChangeText={onChangePassword}
           secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="password"
+          returnKeyType="done"
+          onSubmitEditing={onSignIn}
           placeholder="••••••••"
           placeholderTextColor={palette.muted}
         />
@@ -91,18 +117,23 @@ export default function OnboardingScreen({
       {!isConfigured ? (
         <Text style={styles.eduNote}>Add your Supabase URL and anon key in `.env` before signing in.</Text>
       ) : null}
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  centerWrap: {
+  flex: {
     flex: 1,
+    backgroundColor: palette.background
+  },
+  centerWrap: {
+    flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 24,
+    paddingVertical: 24,
     gap: 10,
-    backgroundColor: palette.background,
-    transform: [{ translateY: -4 }]
+    backgroundColor: palette.background
   },
   orbitStage: {
     width: 280,

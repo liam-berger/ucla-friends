@@ -52,6 +52,21 @@ where attendee_ids is null or array_length(attendee_ids, 1) is null;
 
 alter table events alter column host_id set not null;
 
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'events_host_id_fkey'
+  ) then
+    alter table events
+      add constraint events_host_id_fkey
+      foreign key (host_id) references profiles(id) on delete cascade
+      not valid;
+    alter table events validate constraint events_host_id_fkey;
+  end if;
+end
+$$;
 create table if not exists messages (
   id text primary key,
   conversation_id text not null,
@@ -78,6 +93,21 @@ set sender_id = coalesce(
 
 alter table messages alter column sender_id set not null;
 
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'messages_sender_id_fkey'
+  ) then
+    alter table messages
+      add constraint messages_sender_id_fkey
+      foreign key (sender_id) references profiles(id) on delete cascade
+      not valid;
+    alter table messages validate constraint messages_sender_id_fkey;
+  end if;
+end
+$$;
 create table if not exists moderation_entries (
   id text primary key,
   target_type text not null check (target_type in ('user', 'event')),
@@ -422,7 +452,8 @@ create policy messages_update_joined_events
 on messages for update
 to authenticated
 using (
-  exists (
+  sender_id = auth.uid()::text
+  and exists (
     select 1
     from events
     where messages.conversation_id = 'event-' || events.id
@@ -430,7 +461,8 @@ using (
   )
 )
 with check (
-  exists (
+  sender_id = auth.uid()::text
+  and exists (
     select 1
     from events
     where messages.conversation_id = 'event-' || events.id
